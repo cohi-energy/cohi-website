@@ -3692,15 +3692,27 @@ section[id] { scroll-margin-top: 5.5rem; }
 
 .plan-card-copy a,
 .case-study-cta a {
-    color: var(--primary);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 3px;
 }
 
-.plan-card-copy a:hover,
+.case-study-cta a {
+    color: var(--primary);
+}
+
 .case-study-cta a:hover {
     color: var(--primary-hover);
+}
+
+/* Card links take the darker teal of the service pages' text links, which
+   reads more clearly on the frosted card. */
+.plan-card-copy a {
+    color: var(--primary-hover);
+}
+
+.plan-card-copy a:hover {
+    color: var(--primary-pressed);
 }
 
 /* =============================================================

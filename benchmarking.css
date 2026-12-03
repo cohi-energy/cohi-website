@@ -6,7 +6,13 @@
 .benchmark-page .bm-hero { min-height: 0; padding: 8.5rem 0 3.5rem; overflow: visible; }
 .benchmark-page .bm-hero-layout { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 3rem; }
 .benchmark-page .bm-hero-copy { min-width: 0; }
-.benchmark-page .bm-hero .hero-copy { margin-left: 0; margin-right: 0; }
+/* The title is long. At the homepage's size it set in four lines and pushed
+   the quote button below a laptop's first screen, so here it sets smaller, in
+   two lines beside the illustration. It stays the page's largest heading
+   (.plans-title tops out at 3.2rem). */
+.benchmark-page .bm-hero .hero-title { font-size: clamp(2.15rem, 3.9vw, 3.4rem); line-height: 1.06; margin-bottom: clamp(1rem, 1.6vw, 1.4rem); text-wrap: balance; }
+.benchmark-page .bm-hero .hero-copy { margin-left: 0; margin-right: 0; margin-bottom: clamp(1.5rem, 2vw, 1.9rem); font-size: clamp(1.06rem, 1.35vw, 1.22rem); line-height: 1.5; text-wrap: pretty; }
+.benchmark-page .bm-nowrap { white-space: nowrap; }
 .benchmark-page .bm-hero .hero-actions { justify-content: flex-start; }
 .benchmark-page .bm-architecture { width: 100%; max-width: 460px; margin: 0; justify-self: end; }
 .benchmark-page .bm-architecture-scene { position: relative; width: 100%; aspect-ratio: 460 / 430; }
@@ -50,6 +56,16 @@
 .benchmark-page .bm-why .bm-text-link:focus-visible { outline-color: var(--text-inverted); }
 .benchmark-page .bm-explainer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(3rem, 5vw, 6rem); align-items: center; }
 .benchmark-page .bm-explainer .process-title { margin-bottom: 0; }
+/* Quote buttons on the two dark bands: a light fill in the band's own ink
+   (9.7:1), warming to the band links' hover colour. */
+.benchmark-page .bm-band-action { margin: 0 0 1.5rem; }
+.benchmark-page .bm-band-cta { color: var(--primary-pressed); background: var(--text-inverted); }
+.benchmark-page .bm-band-cta:hover,
+.benchmark-page .bm-band-cta:focus-visible { background: var(--pastel-yellow); transform: translateY(-1px); }
+.benchmark-page .bm-band-cta:focus-visible { outline: 2px solid var(--text-inverted); outline-offset: 3px; }
+.benchmark-page .bm-band-cta:active { transform: translateY(0) scale(.97); }
+.benchmark-page .bm-service-steps { min-width: 0; }
+.benchmark-page .bm-service-steps .bm-band-action { margin: 1.5rem 0 0; }
 .benchmark-page .bm-service { background: var(--primary-pressed); color: var(--text-inverted); padding: 4rem 0 4.5rem; }
 .benchmark-page .bm-why .process-title,
 .benchmark-page .bm-why .process-lead,
@@ -65,9 +81,19 @@
 .benchmark-page .bm-company-list { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.25rem 3rem; list-style: none; max-width: 62rem; margin: 2.25rem auto 0; padding: 0; color: var(--text); font-family: var(--font-heading); font-size: 1.2rem; font-weight: 600; letter-spacing: -.01em; text-align: center; }
 .benchmark-page .bm-company-list li { white-space: nowrap; }
 .benchmark-page #benchmarking-faq .faq-title { align-self: center; }
-.benchmark-page .bm-contact-intro { align-self: center; min-width: 0; }
+/* Quote section. In source order the form follows the lead, so stacked (960px
+   and below) a quote button lands on the first field. Side by side, the notes
+   sit under the lead in the left column: the form spans both rows, the intro
+   hugs the bottom of the first and the notes the top of the second, so the two
+   read as one block centred on the form card. The card keeps its own height,
+   so text taller than the form leaves no blank band under the submit button. */
+.benchmark-page .contact-layout { grid-template-areas: "intro form" "notes form"; row-gap: 0; }
+.benchmark-page .contact-layout > .contact-form { grid-area: form; align-self: center; }
+.benchmark-page .bm-contact-intro { grid-area: intro; align-self: end; min-width: 0; }
 .benchmark-page .bm-contact-intro .process-lead { margin-bottom: 0; }
-.benchmark-page .bm-quote-checklist { margin-top: 1rem; padding-left: 1.25rem; line-height: 1.6; color: var(--text-soft); }
+.benchmark-page .bm-contact-notes { grid-area: notes; align-self: start; min-width: 0; }
+.benchmark-page .bm-quote-checklist-label { margin-top: 1.25rem; font-family: var(--font-heading); font-size: .95rem; font-weight: 600; color: var(--text); }
+.benchmark-page .bm-quote-checklist { margin-top: .5rem; padding-left: 1.25rem; line-height: 1.6; color: var(--text-soft); }
 .benchmark-page .bm-filing-example { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
 .benchmark-page .bm-sources { padding-top: 2.5rem; padding-bottom: 3.5rem; color: var(--text-soft); font-size: .875rem; text-align: center; }
 .benchmark-page .bm-sources ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); list-style: none; gap: 1rem 1.5rem; padding: 0; margin-top: .75rem; }
@@ -85,6 +111,12 @@
     .benchmark-page .bm-facts > div + div { border-left: 0; border-top: 1px solid var(--border); }
 }
 
+/* The shared contact layout stacks at this width. */
+@media (max-width: 960px) {
+    .benchmark-page .contact-layout { grid-template-areas: "intro" "form" "notes"; row-gap: 1.5rem; }
+    .benchmark-page .bm-quote-checklist-label { margin-top: 0; }
+}
+
 @media (max-width: 900px) {
     .benchmark-page .bm-hero { padding-top: 7rem; }
     .benchmark-page .bm-hero-layout { grid-template-columns: minmax(0, 1fr); gap: 2.25rem; }
@@ -100,6 +132,7 @@
 
 @media (max-width: 600px) {
     .benchmark-page .bm-figure-buildings { gap: 5px; }
+    .benchmark-page .bm-hero-layout { gap: 1.5rem; }
     .benchmark-page .bm-hero .hero-actions { flex-wrap: wrap; }
     .benchmark-page .bm-section, .benchmark-page .bm-service { padding-top: 3rem; padding-bottom: 3.5rem; }
     .benchmark-page .bm-company-list { flex-direction: column; gap: .85rem; }
@@ -107,6 +140,6 @@
 }
 
 @media (max-width: 420px) {
-    /* Keep the shared title size while giving its long word enough room. */
+    /* Give the title's longest word enough room. */
     .benchmark-page .bm-hero-layout { width: calc(100% - 1.5rem); }
 }

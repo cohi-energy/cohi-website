@@ -6,11 +6,20 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.pdf': 'application/pdf' };
+// Layout is measured in the brand fonts, which are vendored beside website/.
+// A fallback font wraps the headings differently, so its numbers prove nothing.
+const fontRoot = path.resolve(__dirname, '../../brand/fonts');
+const fonts = [
+  ['Plus Jakarta Sans', 'plus-jakarta-sans/PlusJakartaSans-Variable.ttf'],
+  ['Inter', 'inter/Inter-Variable.ttf'],
+  ['Geist Mono', 'geist-mono/GeistMono-Variable.ttf'],
+];
+const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.ttf': 'font/ttf' };
 const server = http.createServer(async (request, response) => {
   const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-  const file = path.resolve(root, `.${pathname === '/' ? '/index.html' : pathname}`);
-  if (!file.startsWith(`${root}${path.sep}`)) { response.writeHead(403).end(); return; }
+  const base = pathname.startsWith('/__fonts/') ? fontRoot : root;
+  const file = path.resolve(base, `.${pathname === '/' ? '/index.html' : pathname.replace(/^\/__fonts/, '')}`);
+  if (!file.startsWith(`${base}${path.sep}`)) { response.writeHead(403).end(); return; }
   try {
     response.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
     response.end(await fs.readFile(file));
@@ -20,8 +29,14 @@ const server = http.createServer(async (request, response) => {
 (async () => {
   let browser;
   try {
+    for (const [, file] of fonts) {
+      await fs.access(path.join(fontRoot, file)).catch(() => {
+        throw new Error(`Brand font ${file} is missing: mount brand/fonts as website/README.md shows`);
+      });
+    }
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
+    const fontCss = fonts.map(([family, file]) => `@font-face { font-family: '${family}'; src: url('${origin}/__fonts/${file}'); font-weight: 100 900; font-style: normal; }`).join('\n');
     browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
     const submissions = [];
@@ -41,6 +56,7 @@ const server = http.createServer(async (request, response) => {
       if (url.pathname === '/api/analytics/lead-correlation') {
         return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{}' });
       }
+      if (url.hostname === 'fonts.googleapis.com') return route.fulfill({ contentType: 'text/css', body: fontCss });
       if (url.origin !== origin) return route.abort();
       if (url.pathname === '/config.js') return route.fulfill({ contentType: 'text/javascript', body: '' });
       return route.continue();
@@ -51,8 +67,21 @@ const server = http.createServer(async (request, response) => {
     await page.goto(origin + '/sf/benchmarking/index.html' + adSuffix, { waitUntil: 'commit' });
     await page.waitForURL(origin + '/benchmarking.html' + adSuffix);
     assert.equal(await page.locator('h1').textContent(), 'San Francisco Energy Benchmarking Services');
-    await page.goto(origin);
+    // The conversion-layout rules are collected, so one run reports every broken one.
+    const broken = [];
+    const rule = (ok, message) => { if (!ok) broken.push(message); };
+    // Opens a page and waits for its fonts, so a measurement is of the final layout.
+    const open = async url => {
+      await page.goto(url);
+      await page.evaluate(() => document.fonts.ready);
+    };
+    await open(origin);
+    assert.ok(
+      await page.evaluate(() => ['700 16px "Plus Jakarta Sans"', '400 16px "Inter"'].every(font => document.fonts.check(font))),
+      'The brand fonts are loaded before anything is measured',
+    );
     assert.equal(await page.getByRole('textbox', { name: 'Address', exact: true }).count(), 1, 'The homepage keeps its address field');
+    const homeCardLinkInk = await page.locator('.plan-card-copy a').first().evaluate(el => getComputedStyle(el).color);
     const headingStyle = locator => locator.evaluate(el => {
       const style = getComputedStyle(el);
       return Object.fromEntries(['fontFamily', 'fontWeight', 'fontSize', 'letterSpacing', 'lineHeight'].map(key => [key, style[key]]));
@@ -66,13 +95,54 @@ const server = http.createServer(async (request, response) => {
     assert.equal(
       await page.locator('.site-header .nav-cta').getAttribute('href'),
       '#benchmarking-contact',
-      'Get Started stays on the benchmarking inquiry flow after navigation initializes',
+      'The header button stays on the benchmarking inquiry flow after navigation initializes',
     );
     assert.equal(await page.locator('h1').count(), 1);
     assert.equal(await page.locator('nav [aria-current="page"]').textContent(), 'Benchmarking');
     assert.equal(await page.getByRole('link', { name: /brochure/i }).count(), 0, 'The webpage has no brochure options');
-    assert.deepEqual(await headingStyle(page.locator('h1')), homeHeroStyle, 'Hero typography follows the homepage');
+    // The service title is long. At the homepage's size it took four lines and
+    // pushed the quote button below a laptop's first screen, so it sets smaller
+    // (the first-screen rule below). Family and weight still follow the
+    // homepage, and it stays the page's largest heading.
+    const serviceHeroStyle = await headingStyle(page.locator('h1'));
+    assert.equal(serviceHeroStyle.fontFamily, homeHeroStyle.fontFamily, 'Hero family follows the homepage');
+    assert.equal(serviceHeroStyle.fontWeight, homeHeroStyle.fontWeight, 'Hero weight follows the homepage');
     assert.deepEqual(await headingStyle(page.locator('#why-title')), homeSectionStyle, 'Section typography follows the homepage');
+    const serviceCardLinkInk = await page.locator('.bm-program > .bm-text-link').first().evaluate(el => getComputedStyle(el).color);
+    rule(homeCardLinkInk === serviceCardLinkInk, `Homepage card links are ${homeCardLinkInk}, the service pages' card links ${serviceCardLinkInk}`);
+    // Side by side, the text beside the form reads as one block centred on the card.
+    const contactBlock = () => page.evaluate(() => {
+      const form = document.getElementById('contact-form').getBoundingClientRect();
+      const checklist = document.querySelector('.bm-quote-checklist').getBoundingClientRect();
+      const lastCopy = document.querySelector('.bm-filing-example .plan-card-copy');
+      const card = document.getElementById('contact-form');
+      const inFlow = [...card.children].filter(child => !['absolute', 'fixed'].includes(getComputedStyle(child).position));
+      const contentBottom = Math.max(...inFlow.map(child => child.getBoundingClientRect().bottom + parseFloat(getComputedStyle(child).marginBottom)));
+      return {
+        blankUnderContent: form.bottom - contentBottom - parseFloat(getComputedStyle(card).paddingBottom),
+        above: document.getElementById('contact-title').getBoundingClientRect().top - form.top,
+        below: form.bottom - lastCopy.getBoundingClientRect().bottom - parseFloat(getComputedStyle(lastCopy).marginBottom),
+        checklistBesideForm: checklist.right <= form.left && checklist.top >= form.top,
+      };
+    });
+    const beside = await contactBlock();
+    rule(beside.checklistBesideForm, 'On a desktop the quote checklist no longer sits beside the form');
+    rule(
+      Math.abs(beside.above - beside.below) < 1,
+      `On a desktop the contact text is off the form's centre: ${beside.above}px above it, ${beside.below}px below`,
+    );
+    // The card keeps its own height: stretched to match taller text, it shows
+    // a blank band under the submit button.
+    rule(Math.abs(beside.blankUnderContent) < 1, `On a desktop the form card has ${beside.blankUnderContent}px of blank space under its content`);
+    // The text is the taller side today. Should the form become the taller
+    // one, the heading and the notes must still read as one centred block.
+    const tallerForm = await page.addStyleTag({ content: '#contact-form { min-height: 900px; }' });
+    const besideTaller = await contactBlock();
+    await tallerForm.evaluate(style => style.remove());
+    rule(
+      besideTaller.above > 1 && Math.abs(besideTaller.above - besideTaller.below) < 1,
+      `Beside a taller form the contact text is off its centre: ${besideTaller.above}px above it, ${besideTaller.below}px below`,
+    );
     const whyTitleBox = await page.locator('#why-title').boundingBox();
     const whyCopyBox = await page.locator('.bm-prose').boundingBox();
     assert.ok(Math.abs(whyTitleBox.y + whyTitleBox.height / 2 - whyCopyBox.y - whyCopyBox.height / 2) < 1, 'Explainer heading is vertically centered beside its text');
@@ -96,7 +166,10 @@ const server = http.createServer(async (request, response) => {
     const inquiry = page.getByRole('form', { name: 'Let’s take care of the paperwork.' });
     assert.equal(await inquiry.count(), 1, 'Benchmarking has a dedicated, labelled form');
     assert.equal(await inquiry.locator('[name="building_address"]').count(), 0, 'Benchmarking does not ask for a single building address');
-    const submit = inquiry.getByRole('button', { name: 'Request benchmarking help' });
+    // Found by role alone: the label is checked with the other page copy in
+    // scripts/tests/test-website-contact-form.mjs.
+    const submit = inquiry.getByRole('button');
+    assert.equal(await submit.count(), 1, 'The inquiry form has one button');
     await submit.click();
     assert.equal(submissions.length, 0, 'Required fields prevent an empty inquiry');
     assert.equal(await inquiry.locator('#name').getAttribute('aria-invalid'), 'true');
@@ -159,32 +232,48 @@ const server = http.createServer(async (request, response) => {
       await page.locator(`main a[href="${file}"]`).first().click();
       assert.equal(new URL(page.url()).pathname, `/${file}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), file);
-      // Official lookup links must stay legible on the dark guidance panel.
-      const lookup = page.locator('.bm-why a').first();
-      for (const state of ['rest', 'hover', 'focus']) {
-        if (state === 'hover') await lookup.hover();
-        if (state === 'focus') {
-          await lookup.focus();
-          await page.keyboard.press('Tab');
-          await page.keyboard.press('Shift+Tab');
-          assert.ok(await lookup.evaluate(el => el.matches(':focus-visible')));
+      // Every link on the two dark bands (the letter band and the steps) must
+      // stay legible: its text against its own fill when it has one, otherwise
+      // against the band, and its keyboard focus ring against the band. On the
+      // steps band only the quote button sits on the band itself: the steps
+      // are light cards of their own.
+      assert.ok(await page.locator('.bm-why a.bm-text-link').count() >= 2, `${file}: the letter band keeps its official links`);
+      assert.equal(await page.locator('.bm-service .bm-band-cta').count(), 1, `${file}: the steps band keeps its quote button`);
+      const bandLinks = page.locator('.bm-why a, .bm-service .bm-band-cta');
+      const bandLinkCount = await bandLinks.count();
+      for (let index = 0; index < bandLinkCount; index += 1) {
+        const bandLink = bandLinks.nth(index);
+        const label = (await bandLink.textContent()).trim();
+        for (const state of ['rest', 'hover', 'focus']) {
+          if (state === 'hover') await bandLink.hover();
+          if (state === 'focus') {
+            await bandLink.focus();
+            await page.keyboard.press('Tab');
+            await page.keyboard.press('Shift+Tab');
+            assert.ok(await bandLink.evaluate(el => el.matches(':focus-visible')));
+          }
+          // A hover or focus colour may be mid-transition; read it once it has settled.
+          await page.waitForTimeout(250);
+          const contrast = await bandLink.evaluate((el, state) => {
+            const channels = color => color.match(/[0-9.]+/g).map(Number);
+            const luminance = color => {
+              const [r, g, b] = channels(color).slice(0, 3).map(channel => {
+                const v = channel / 255;
+                return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+              });
+              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const style = getComputedStyle(el);
+            const band = getComputedStyle(el.closest('.bm-why, .bm-service')).backgroundColor;
+            if (state === 'focus' && (style.outlineStyle === 'none' || parseFloat(style.outlineWidth) === 0)) return 0;
+            const [, , , fillAlpha = 1] = channels(style.backgroundColor);
+            const fg = luminance(state === 'focus' ? style.outlineColor : style.color);
+            const bg = luminance(state !== 'focus' && fillAlpha === 1 ? style.backgroundColor : band);
+            return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+          }, state);
+          assert.ok(contrast >= (state === 'focus' ? 3 : 4.5), `${file}: band link "${label}" ${state} contrast ${contrast}`);
+          console.log(`PASS: ${file} band link "${label}" ${state} contrast ${contrast.toFixed(2)}:1`);
         }
-        const contrast = await lookup.evaluate((el, state) => {
-          const luminance = color => {
-            const [r, g, b] = color.match(/[0-9.]+/g).slice(0, 3).map(channel => {
-              const v = Number(channel) / 255;
-              return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-            });
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          };
-          const style = getComputedStyle(el);
-          if (state === 'focus' && (style.outlineStyle === 'none' || parseFloat(style.outlineWidth) === 0)) return 0;
-          const fg = luminance(state === 'focus' ? style.outlineColor : style.color);
-          const bg = luminance(getComputedStyle(el.closest('.bm-why')).backgroundColor);
-          return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-        }, state);
-        assert.ok(contrast >= (state === 'focus' ? 3 : 4.5), `${file}: lookup link ${state} contrast ${contrast}`);
-        console.log(`PASS: ${file} lookup link ${state} contrast ${contrast.toFixed(2)}:1`);
       }
       await page.locator('.hero').getByRole('link', { name: action }).click();
       const form = page.locator('#contact-form');
@@ -198,6 +287,74 @@ const server = http.createServer(async (request, response) => {
       assert.equal(submissions.at(-1).source, source);
       assert.equal(new URL(submissions.at(-1).page_url).pathname, `/${file}`);
     }
+    // What a visitor meets before scrolling, and after one tap. The sizes are
+    // the visible page, not the screen: browser chrome takes about 120px of a
+    // 768px laptop screen and about 180px of an 812px phone.
+    const scrollSettled = () => page.evaluate(() => new Promise(resolve => {
+      let last = -1;
+      const tick = () => {
+        if (scrollY === last) { resolve(); return; }
+        last = scrollY;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }));
+    // The name in each title that must stay on one line.
+    const unbroken = { 'benchmarking.html': 'San Francisco', 'california-ab-802-benchmarking.html': 'AB 802' };
+    for (const file of ['benchmarking.html', 'california-ab-802-benchmarking.html']) {
+      for (const [width, height] of [[1366, 650], [1536, 730], [1280, 600], [375, 635], [360, 580]]) {
+        await page.setViewportSize({ width, height });
+        await open(`${origin}/${file}`);
+        const first = await page.evaluate(name => {
+          const title = document.querySelector('h1');
+          // The lines the name sits on, read through any inline markup.
+          const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+          const range = document.createRange();
+          const start = title.textContent.indexOf(name);
+          const end = start + name.length;
+          for (let node = walker.nextNode(), seen = 0; node; seen += node.length, node = walker.nextNode()) {
+            if (start >= seen && start < seen + node.length) range.setStart(node, start - seen);
+            if (end > seen && end <= seen + node.length) range.setEnd(node, end - seen);
+          }
+          return {
+            buttonBottom: document.querySelector('.hero a[href="#benchmarking-contact"]').getBoundingClientRect().bottom,
+            title: parseFloat(getComputedStyle(title).fontSize),
+            largestSection: Math.max(...[...document.querySelectorAll('main h2')].map(el => parseFloat(getComputedStyle(el).fontSize))),
+            nameLines: start < 0 ? 0 : new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size,
+          };
+        }, unbroken[file]);
+        rule(first.buttonBottom <= height, `${file} at ${width}x${height}: the hero quote button ends at ${Math.round(first.buttonBottom)}px, below the first screen`);
+        rule(first.title > first.largestSection, `${file} at ${width}x${height}: the ${first.title}px title is no larger than a ${first.largestSection}px section heading`);
+        rule(first.nameLines === 1, `${file} at ${width}x${height}: "${unbroken[file]}" in the title sits on ${first.nameLines} lines`);
+      }
+      for (const [width, height] of [[375, 812], [375, 635]]) {
+        for (const [name, selector] of [
+          ['hero quote button', '.hero a[href="#benchmarking-contact"]'],
+          ['letter band button', '.bm-why a[href="#benchmarking-contact"]'],
+          ['quote button after the steps', '#our-process a[href="#benchmarking-contact"]'],
+        ]) {
+          await page.setViewportSize({ width, height });
+          await open(`${origin}/${file}`);
+          const button = page.locator(selector);
+          if (await button.count() !== 1) {
+            rule(false, `${file} at ${width}x${height}: found ${await button.count()} of: ${name}`);
+            continue;
+          }
+          await button.click();
+          await scrollSettled();
+          const reach = await page.evaluate(() => {
+            const field = document.querySelector('#contact-form .form-group').getBoundingClientRect();
+            return { top: field.top, bottom: field.bottom, header: document.querySelector('.site-header').getBoundingClientRect().bottom };
+          });
+          rule(
+            reach.top >= reach.header && reach.bottom <= height,
+            `${file} at ${width}x${height}: after the ${name}, the first field spans ${Math.round(reach.top)} to ${Math.round(reach.bottom)}px of a screen showing ${Math.round(reach.header)} to ${height}px`,
+          );
+        }
+      }
+    }
+    assert.deepEqual(broken, [], 'Conversion layout: the quote button on the first screen and the form one tap away');
+    await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`${origin}/benchmarking-brochure.html`);
     assert.equal(await page.locator('.brochure-page').count(), 1, 'Brochure contains one print page');
     assert.equal(await page.locator('.brochure-contact a').getAttribute('href'), 'https://cohi.energy/benchmarking.html#benchmarking-contact', 'Brochure inquiries reach the dedicated form');
@@ -217,7 +374,7 @@ const server = http.createServer(async (request, response) => {
     const printHeight = await page.locator('.brochure-page').evaluate(el => el.getBoundingClientRect().height);
     assert.ok(printHeight <= 1056, `Brochure must fit a single Letter page, got ${printHeight}px`);
     assert.deepEqual(errors, [], 'No uncaught browser errors');
-    console.log('PASS: homepage typography parity, benchmarking form validation/delivery/retry, navigation, responsive menu, destinations, and one-page brochure');
+    console.log('PASS: heading typography, service page layout, benchmarking form validation/delivery/retry, navigation, responsive menu, destinations, and one-page brochure');
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));

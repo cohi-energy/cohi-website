@@ -62,18 +62,48 @@ Content sources, checked December 3, 2026:
 - [EPA benchmarking metrics](https://www.energystar.gov/buildings/benchmark/understand-metrics):
   benchmarking and eligible-property scores differ from voluntary certification.
   The service does not claim certification or fulfillment of a separate audit.
+- [CEC reporting instructions](https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/report-benchmarking-data):
+  how to report, including the Benchmarking Reference Number (BRN) each report
+  carries. The instructions link a building-address lookup for that number
+  (checked 2026-12-03). The lookup is a separate site outside energy.ca.gov and
+  the CEC's page does not say who runs it, so the pages link the CEC's
+  instructions and offer to look the number up. Outbound links on the two
+  service pages go only to the programs' own sites.
+
+The two service pages exist to turn an owner who received a benchmarking letter
+into a quote request, so keep the route to the form short when editing them:
+
+- The form follows the heading and lead in source order. On a phone a quote
+  button then lands on its first field; side by side, `benchmarking.css` places
+  the checklist and the filing example back under the lead.
+- The hero title has its own size, smaller than the homepage's, so the quote
+  button stays on a laptop's first screen.
+- The letter band, the steps and the questions each link to the form. Every such
+  link carries `data-cta-destination="contact_form"` and its own
+  `data-cta-location`, so `cta_clicked` can tell them apart.
+- One name for the action: every control says "quote", except the letter band's
+  button.
 
 From a named linked worktree, use the existing Docker image without installing
 dependencies. Run `./scripts/dc.sh ensure` first. The browser check covers the
-navigation journey, mobile disclosure, local links, distinct program rules and print layout.
-It is a manual check: no test lane runs it. The gated checks are the static
-ones in `scripts/tests/test-website-contact-form.mjs`: every contact form
-declares its own `data-contact-source`, and the pages agree on the
-`styles.css` and `script.js` cache versions and on the primary nav.
+navigation journey, mobile disclosure, local links, distinct program rules and
+print layout, and the service pages' layout: the hero quote button inside the
+first screen at laptop and phone sizes, the first form field on screen after
+each quote button is tapped on a phone, and legible links on the dark bands.
+It measures in the vendored brand fonts, so mount `brand/fonts` as shown.
+It is a manual check: no test lane runs it. The static checks in
+`scripts/tests/test-website-contact-form.mjs` run only in the `scripts` lane
+(`./scripts/dc.sh test scripts`), not in the pre-push gate or CI, so run that
+lane or the file itself (`node scripts/tests/test-website-contact-form.mjs`)
+after editing a page: every contact form declares its own
+`data-contact-source`, the pages agree on the `styles.css` and `script.js`
+cache versions and on the primary nav, and each service page keeps the rules
+above.
 
 ```bash
 ./scripts/dc.sh run --rm --no-deps \
   -v "$PWD/website:/app/website:ro" \
+  -v "$PWD/brand/fonts:/app/brand/fonts:ro" \
   frontend node /app/website/tests/benchmarking.cjs
 ```
 
