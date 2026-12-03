@@ -85,7 +85,7 @@ const server = http.createServer(async (request, response) => {
     const stepTops = await page.locator('.bm-workflow > li').evaluateAll(steps => steps.map(step => step.getBoundingClientRect().top));
     assert.equal(stepTops.length, 4);
     assert.ok(stepTops.every((top, index) => index === 0 || top > stepTops[index - 1]), 'Process cards form a readable vertical stack beside the heading');
-    const inquiryLink = page.locator('.hero').getByRole('link', { name: 'Talk about your building', exact: true });
+    const inquiryLink = page.locator('.hero').getByRole('link', { name: 'Get an SF benchmarking quote', exact: true });
     assert.equal(await inquiryLink.getAttribute('href'), '#benchmarking-contact', 'Benchmarking inquiries stay on this page');
     await inquiryLink.click();
     assert.equal(new URL(page.url()).hash, '#benchmarking-contact');
@@ -147,6 +147,53 @@ const server = http.createServer(async (request, response) => {
       assert.equal(result.status(), 200, `Working local destination: ${href}`);
     }
     assert.ok(localLinks.some(href => href.startsWith('mailto:contact@cohi.energy')), 'Benchmarking inquiry has a contact destination');
+    // Follow the filing decision, then submit a mobile quote on each landing page.
+    for (const [file, action, source] of [
+      ['california-ab-802-benchmarking.html', 'Get an AB 802 benchmarking quote', 'website_contact_form_california_benchmarking'],
+      ['benchmarking.html', 'Get an SF benchmarking quote', 'website_contact_form_benchmarking'],
+    ]) {
+      await page.locator(`main a[href="${file}"]`).first().click();
+      assert.equal(new URL(page.url()).pathname, `/${file}`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), file);
+      // Official lookup links must stay legible on the dark guidance panel.
+      const lookup = page.locator('.bm-why a').first();
+      for (const state of ['rest', 'hover', 'focus']) {
+        if (state === 'hover') await lookup.hover();
+        if (state === 'focus') {
+          await lookup.focus();
+          await page.keyboard.press('Tab');
+          await page.keyboard.press('Shift+Tab');
+          assert.ok(await lookup.evaluate(el => el.matches(':focus-visible')));
+        }
+        const contrast = await lookup.evaluate((el, state) => {
+          const luminance = color => {
+            const [r, g, b] = color.match(/[0-9.]+/g).slice(0, 3).map(channel => {
+              const v = Number(channel) / 255;
+              return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const style = getComputedStyle(el);
+          if (state === 'focus' && (style.outlineStyle === 'none' || parseFloat(style.outlineWidth) === 0)) return 0;
+          const fg = luminance(state === 'focus' ? style.outlineColor : style.color);
+          const bg = luminance(getComputedStyle(el.closest('.bm-why')).backgroundColor);
+          return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+        }, state);
+        assert.ok(contrast >= (state === 'focus' ? 3 : 4.5), `${file}: lookup link ${state} contrast ${contrast}`);
+        console.log(`PASS: ${file} lookup link ${state} contrast ${contrast.toFixed(2)}:1`);
+      }
+      await page.locator('.hero').getByRole('link', { name: action }).click();
+      const form = page.locator('#contact-form');
+      await form.getByRole('textbox', { name: 'Name', exact: true }).fill('Preview');
+      await form.getByRole('textbox', { name: 'Email', exact: true }).fill('preview@example.com');
+      await form.locator('#message').fill('A building owner requesting a quote.');
+      const before = submissions.length;
+      await form.getByRole('button').click();
+      await page.waitForFunction(() => document.querySelector('#form-message').classList.contains('success'));
+      assert.equal(submissions.length, before + 1);
+      assert.equal(submissions.at(-1).source, source);
+      assert.equal(new URL(submissions.at(-1).page_url).pathname, `/${file}`);
+    }
     await page.goto(`${origin}/benchmarking-brochure.html`);
     assert.equal(await page.locator('.brochure-page').count(), 1, 'Brochure contains one print page');
     assert.equal(await page.locator('.brochure-contact a').getAttribute('href'), 'https://cohi.energy/benchmarking.html#benchmarking-contact', 'Brochure inquiries reach the dedicated form');

@@ -3690,6 +3690,7 @@ section[id] { scroll-margin-top: 5.5rem; }
     margin: 0 auto 1.75rem;
 }
 
+.plan-card-copy a,
 .case-study-cta a {
     color: var(--primary);
     font-weight: 600;
@@ -3697,6 +3698,7 @@ section[id] { scroll-margin-top: 5.5rem; }
     text-underline-offset: 3px;
 }
 
+.plan-card-copy a:hover,
 .case-study-cta a:hover {
     color: var(--primary-hover);
 }

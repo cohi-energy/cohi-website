@@ -33,6 +33,7 @@
 .benchmark-page .bm-deadline strong { display: block; font-family: var(--font-data); font-size: 1.6rem; font-weight: 500; color: var(--primary); }
 .benchmark-page .bm-program-intro { margin-top: .75rem; margin-bottom: 0; flex-grow: 0; }
 .benchmark-page .bm-program > .bm-text-link { margin-top: auto; }
+.benchmark-page .bm-program > .bm-text-link + .bm-text-link { margin-top: .5rem; }
 .benchmark-page .bm-facts { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 1.5rem 0; }
 /* Values sit on one baseline even when a label or a prefix wraps. */
 .benchmark-page .bm-facts > div { display: flex; flex-direction: column; justify-content: space-between; padding: 1.25rem 0 1.25rem 1.25rem; }
@@ -44,6 +45,9 @@
 .benchmark-page .bm-facts .bm-threshold-prefix { font-family: var(--font-body); font-size: 1rem; margin-right: .3rem; }
 .benchmark-page .bm-state-facts { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 .benchmark-page .bm-why { background: var(--primary-pressed); color: var(--text-inverted); }
+.benchmark-page .bm-why .bm-text-link { color: var(--text-inverted); }
+.benchmark-page .bm-why .bm-text-link:hover { color: var(--pastel-yellow); }
+.benchmark-page .bm-why .bm-text-link:focus-visible { outline-color: var(--text-inverted); }
 .benchmark-page .bm-explainer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(3rem, 5vw, 6rem); align-items: center; }
 .benchmark-page .bm-explainer .process-title { margin-bottom: 0; }
 .benchmark-page .bm-service { background: var(--primary-pressed); color: var(--text-inverted); padding: 4rem 0 4.5rem; }
@@ -63,6 +67,8 @@
 .benchmark-page #benchmarking-faq .faq-title { align-self: center; }
 .benchmark-page .bm-contact-intro { align-self: center; min-width: 0; }
 .benchmark-page .bm-contact-intro .process-lead { margin-bottom: 0; }
+.benchmark-page .bm-quote-checklist { margin-top: 1rem; padding-left: 1.25rem; line-height: 1.6; color: var(--text-soft); }
+.benchmark-page .bm-filing-example { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
 .benchmark-page .bm-sources { padding-top: 2.5rem; padding-bottom: 3.5rem; color: var(--text-soft); font-size: .875rem; text-align: center; }
 .benchmark-page .bm-sources ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); list-style: none; gap: 1rem 1.5rem; padding: 0; margin-top: .75rem; }
 .benchmark-page .bm-sources li { grid-column: span 2; }

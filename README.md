@@ -4,15 +4,17 @@ The marketing site for Cohi's bill-optimization app: free rate-plan checking and
 
 ## San Francisco EBO and California AB 802 benchmarking
 
-`benchmarking.html` is the dedicated service page linked from the topbar.
+The homepage portfolio card links to `benchmarking.html` for San Francisco EBO
+filings and `california-ab-802-benchmarking.html` for statewide filings. Each
+page has a canonical URL, Service data and a quote form at
+`#benchmarking-contact`. Both use the shared form script. Their distinct
+sources identify the landing page in the notification and the server-side
+`benchmarking_inquiry` conversion. The header CTA must point at the local form
+without `data-account-entry-link`, which would redirect to the billing app.
+
 `benchmarking-brochure.html` and `benchmarking-brochure.css` are the editable
-source for the one-page, US Letter customer brochure at
-`assets/cohi-benchmarking.pdf`. Both direct inquiries to the dedicated form at
-`benchmarking.html#benchmarking-contact`. It reuses the website's validated
-submission flow with `website_contact_form_benchmarking` as its source, so the
-team can distinguish it from homepage inquiries. The benchmarking page's header
-CTA also leads to this form and must not use `data-account-entry-link`, which
-would redirect it to the billing app's account flow. This is a customer-facing marketing brochure, not an internal
+source for the one-page US Letter brochure at `assets/cohi-benchmarking.pdf`.
+The brochure links to the existing San Francisco inquiry URL. This is a customer-facing marketing brochure, not an internal
 report packet.
 
 The webpage's experience section uses plain-text names based on the user's
@@ -32,7 +34,7 @@ uppercase spelling. Anvil Property Management remains as supplied by the user;
 its exact entity has not been confirmed. No company links or logos are used.
 Public company sites verify spelling, not Cohi's work or reference permissions.
 
-Content sources, checked November 22, 2026:
+Content sources, checked December 3, 2026:
 
 - [SF Environment program](https://www.sfenvironment.org/existing-buildings-energy-performance-ordinance)
   and [benchmarking FAQ](https://www.sfenvironment.org/benchmarking-faq): generally
