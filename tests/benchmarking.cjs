@@ -47,6 +47,10 @@ const server = http.createServer(async (request, response) => {
     });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
+    const adSuffix = '?utm_source=google&gclid=test-click#benchmarking-contact';
+    await page.goto(origin + '/sf/benchmarking/index.html' + adSuffix, { waitUntil: 'commit' });
+    await page.waitForURL(origin + '/benchmarking.html' + adSuffix);
+    assert.equal(await page.locator('h1').textContent(), 'San Francisco Energy Benchmarking Services');
     await page.goto(origin);
     assert.equal(await page.getByRole('textbox', { name: 'Address', exact: true }).count(), 1, 'The homepage keeps its address field');
     const headingStyle = locator => locator.evaluate(el => {
