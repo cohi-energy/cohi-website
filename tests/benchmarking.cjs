@@ -91,6 +91,9 @@ const server = http.createServer(async (request, response) => {
     const link = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Benchmarking', exact: true });
     assert.equal(await link.count(), 1, 'Homepage topbar must expose the benchmarking service');
     await link.click();
+    // A click returns once the next page starts to load. Wait for that page
+    // and its stylesheets before reading it.
+    await page.waitForURL(`${origin}/benchmarking.html`);
     assert.match(page.url(), /\/benchmarking\.html$/);
     assert.equal(
       await page.locator('.site-header .nav-cta').getAttribute('href'),
@@ -230,6 +233,7 @@ const server = http.createServer(async (request, response) => {
       ['benchmarking.html', 'Get an SF benchmarking quote', 'website_contact_form_benchmarking'],
     ]) {
       await page.locator(`main a[href="${file}"]`).first().click();
+      await page.waitForURL(`${origin}/${file}`);
       assert.equal(new URL(page.url()).pathname, `/${file}`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), file);
       // Every link on the two dark bands (the letter band and the steps) must
@@ -252,9 +256,12 @@ const server = http.createServer(async (request, response) => {
             await page.keyboard.press('Shift+Tab');
             assert.ok(await bandLink.evaluate(el => el.matches(':focus-visible')));
           }
-          // A hover or focus colour may be mid-transition; read it once it has settled.
-          await page.waitForTimeout(250);
           const contrast = await bandLink.evaluate((el, state) => {
+            // Read the colours a hover or focus settles on, not ones partway
+            // through a transition, whatever the motion setting.
+            for (const animation of el.getAnimations()) {
+              if (animation instanceof CSSTransition) animation.finish();
+            }
             const channels = color => color.match(/[0-9.]+/g).map(Number);
             const luminance = color => {
               const [r, g, b] = channels(color).slice(0, 3).map(channel => {
@@ -327,14 +334,23 @@ const server = http.createServer(async (request, response) => {
         rule(first.title > first.largestSection, `${file} at ${width}x${height}: the ${first.title}px title is no larger than a ${first.largestSection}px section heading`);
         rule(first.nameLines === 1, `${file} at ${width}x${height}: "${unbroken[file]}" in the title sits on ${first.nameLines} lines`);
       }
+      // One load serves the three buttons at each size. Before each tap the
+      // page is put back at the top with no fragment in the address, so no
+      // tap is measured from where the one before it left the page.
       for (const [width, height] of [[375, 812], [375, 635]]) {
+        await page.setViewportSize({ width, height });
+        await open(`${origin}/${file}`);
         for (const [name, selector] of [
           ['hero quote button', '.hero a[href="#benchmarking-contact"]'],
           ['letter band button', '.bm-why a[href="#benchmarking-contact"]'],
           ['quote button after the steps', '#our-process a[href="#benchmarking-contact"]'],
         ]) {
-          await page.setViewportSize({ width, height });
-          await open(`${origin}/${file}`);
+          const start = await page.evaluate(() => {
+            history.replaceState(null, '', location.pathname + location.search);
+            scrollTo(0, 0);
+            return { scrollY, fragment: location.hash };
+          });
+          assert.deepEqual(start, { scrollY: 0, fragment: '' }, `${file} at ${width}x${height}: the ${name} is tapped from the top of the page`);
           const button = page.locator(selector);
           if (await button.count() !== 1) {
             rule(false, `${file} at ${width}x${height}: found ${await button.count()} of: ${name}`);

@@ -75,7 +75,10 @@ into a quote request, so keep the route to the form short when editing them:
 
 - The form follows the heading and lead in source order. On a phone a quote
   button then lands on its first field; side by side, `benchmarking.css` places
-  the checklist and the filing example back under the lead.
+  the checklist and the filing example back under the lead. The checklist
+  therefore follows the submit button in the source, so the details field names
+  it in `aria-describedby`, after its own error line, which makes it the
+  field's description for a screen reader.
 - The hero title has its own size, smaller than the homepage's, so the quote
   button stays on a laptop's first screen.
 - The letter band, the steps and the questions each link to the form. Every such
