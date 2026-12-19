@@ -1,0 +1,363 @@
+// All three pages use the homepage's navigation.js and script.js, including
+// its accessible menu, validation, contact POST and conversion handling.
+(() => {
+    'use strict';
+
+    const find = selector => document.querySelector(selector);
+    const header = find('.site-header');
+    function syncHeader() {
+        header.classList.toggle('is-solid', window.scrollY >= header.offsetHeight);
+    }
+    new ResizeObserver(() => {
+        document.documentElement.style.setProperty('--header-height', header.offsetHeight + 'px');
+        syncHeader();
+    }).observe(header);
+    window.addEventListener('scroll', syncHeader, { passive: true });
+    window.addEventListener('pageshow', syncHeader);
+    syncHeader();
+
+    const art = find('.sf-visual');
+    if (art) {
+        // Both boundaries are midnight in San Francisco (Pacific Standard Time).
+        const start = Date.parse('2026-12-01T00:00:00-08:00');
+        const end = Date.parse('2027-01-01T00:00:00-08:00');
+        let timer;
+        function season() {
+            clearTimeout(timer);
+            const now = Date.now();
+            art.classList.toggle('is-winter', now >= start && now < end);
+            if (now < end) timer = setTimeout(season, Math.min((now < start ? start : end) - now, 86400000));
+        }
+        window.addEventListener('pageshow', season);
+        document.addEventListener('visibilitychange', season);
+        season();
+    }
+
+    // A previous answer must never be attached to an edited building. Abort
+    // and check identity too, since a pending response can win an abort race.
+    function connectSearch(form, input, endpoint, clear, progress, display) {
+        const button = form.querySelector('button[type="submit"]');
+        let current;
+        function invalidate() {
+            current?.abort();
+            current = null;
+            button.disabled = false;
+            clear();
+        }
+        input.addEventListener('input', invalidate);
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (button.disabled) return;
+            invalidate();
+            const address = input.value.trim();
+            if (!address) {
+                input.focus();
+                progress('Enter a building address.');
+                return;
+            }
+            const request = new AbortController();
+            current = request;
+            button.disabled = true;
+            progress('Checking SF Environment records…');
+            const timeout = setTimeout(() => request.abort(), 15000);
+            let data;
+            try {
+                const response = await fetch(resolveAppOrigin() + '/api/benchmarking/' + endpoint, {
+                    method: 'POST',
+                    signal: request.signal,
+                    cache: 'no-store',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ address }),
+                });
+                if (response.ok) data = await response.json();
+                else if (response.status === 429) data = { outcome: 'limited' };
+                else if (response.status === 422) data = { outcome: 'invalid' };
+            } catch {
+                // A timeout is an outage, never an empty result.
+            } finally {
+                clearTimeout(timeout);
+            }
+            if (current !== request) return;
+            current = null;
+            button.disabled = false;
+            progress('');
+            if (input.value.trim() === address) display(data || { outcome: 'unavailable' }, address);
+        });
+        form.hidden = false;
+        return invalidate;
+    }
+
+    // One-use, same-tab handoff. Never put a parcel, address or form field in
+    // an anchor, URL, analytics event or persistent local storage.
+    function save(key, data) {
+        try {
+            sessionStorage.setItem(key, JSON.stringify({ expires: Date.now() + 1800000, data }));
+        } catch { /* Private browsing can disable storage. Links still work. */ }
+    }
+    function take(key) {
+        try {
+            const value = sessionStorage.getItem(key);
+            sessionStorage.removeItem(key);
+            const entry = JSON.parse(value);
+            if (entry && entry.expires > Date.now()) return entry.data;
+        } catch { /* Ignore missing or malformed drafts. */ }
+        return null;
+    }
+    const handoff = 'cohi.comparison';
+    if (find('.sf-guide')) {
+        window.cohiComparison = {
+            connectSearch,
+            transfer: address => save(handoff, { address }),
+        };
+        return;
+    }
+
+    const form = find('#contact-form');
+    const send = find('.sf-send');
+    const receipt = find('#form-message');
+    const search = find('.sf-search');
+    const panel = find('.sf-message');
+    const result = find('.sf-result');
+    const request = find('.sf-request');
+    const service = find('.sf-select');
+    const details = find('.sf-extra');
+    const message = find('#message');
+    const notes = find('.sf-notes');
+    const draftKey = 'cohi.draft.' + form.dataset.contactSource;
+    const draft = take(draftKey);
+    // A cached Back resumes this live form without running initialization.
+    // Consume its obsolete comparison snapshot without changing the fields.
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) take(draftKey);
+    });
+    const fromGuide = search && take(handoff);
+    let building;
+    let opener;
+    let cancelSearch;
+    let selected = draft?.service || 0;
+    if (draft) {
+        for (const id of ['name', 'email', 'phone', 'message']) find('#' + id).value = draft[id] || '';
+        notes.value = draft.notes || '';
+    }
+    if (!message.value.trim() && fromGuide?.address) message.value = fromGuide.address;
+
+    function requestedBuildings() {
+        const typed = message.value.trim();
+        if (!building) return [typed];
+        return typed && typed !== building.address ? [building.address, typed] : [building.address];
+    }
+
+    // Both the portfolio editor and a returning draft need a self-contained
+    // list. A street on its own can be enriched, but two lots can share it.
+    function portfolioText() {
+        const text = message.value.trim();
+        if (!building) return text;
+        const { address, apn } = building;
+        const lines = text ? text.split(/\r?\n/) : [];
+        let bare = -1;
+        for (const [index, line] of lines.entries()) {
+            const [street, parcel] = line.trim().split(/ · APN /i);
+            if (apn && parcel) {
+                if (parcel.toUpperCase() === apn.toUpperCase()) return text;
+            } else if (street.toLowerCase() === address.toLowerCase()) {
+                if (!apn) return text;
+                bare = index;
+            }
+        }
+        const identity = apn ? address + ' · APN ' + apn : address;
+        if (bare < 0) lines.unshift(identity);
+        else lines[bare] = identity;
+        return lines.join('\n');
+    }
+
+    // Preserve a draft during an intentional trip to the comparison page.
+    find('.sf-comparison').addEventListener('click', event => {
+        if (send.disabled) return event.preventDefault();
+        const typed = [find('#name'), find('#email'), find('#phone'), message, notes].some(field => field.value.trim());
+        const openBuildingQuote = building && !form.hidden && !receipt.classList.contains('success');
+        if (typed || openBuildingQuote) save(draftKey, {
+            name: find('#name').value, email: find('#email').value, phone: find('#phone').value,
+            message: portfolioText(), notes: notes.value, service: service.selectedIndex,
+        });
+    });
+    function setService(index) {
+        service.selectedIndex = index;
+        selected = service.selectedIndex;
+        find('.sf-kind').textContent = service.value;
+        find('.sf-title').textContent = service.value === 'Check my building' || service.value === 'Check state coverage'
+            ? 'Where should we send our findings?' : 'Where should we send your quote?';
+        service.hidden = true;
+        find('.sf-switch').setAttribute('aria-expanded', 'false');
+    }
+
+    function clearReceipt() {
+        receipt.textContent = '';
+        receipt.className = 'form-message';
+    }
+    function openQuote(index, trigger) {
+        if (send.disabled) return;
+        const portfolio = index === service.length - 1;
+        if (portfolio && building) message.value = portfolioText();
+        if (search && (!building || portfolio)) cancelSearch();
+        clearReceipt();
+        if (trigger) opener = trigger;
+        panel.hidden = form.hidden = false;
+        find('.sf-list').hidden = Boolean(building) && requestedBuildings().length === 1;
+        setService(index);
+        request?.setAttribute('aria-expanded', 'true');
+        const field = building || message.value ? find('#name') : message;
+        field.focus({ preventScroll: true });
+        (building && panel.offsetHeight < innerHeight - header.offsetHeight - 15 ? panel : form)
+            .scrollIntoView({ block: 'start' });
+    }
+
+    find('.sf-close').addEventListener('click', () => {
+        form.hidden = true;
+        panel.hidden = !building;
+        request?.setAttribute('aria-expanded', 'false');
+        const focusTarget = opener?.getClientRects().length ? opener : find('.nav-cta');
+        focusTarget.focus();
+        if (location.hash === '#benchmarking-contact') history.replaceState(null, '', location.pathname + location.search);
+    });
+    find('.sf-switch').addEventListener('click', event => {
+        service.hidden = !service.hidden;
+        event.currentTarget.setAttribute('aria-expanded', String(!service.hidden));
+        if (!service.hidden) service.focus();
+    });
+    service.addEventListener('change', () => {
+        if (building && service.selectedIndex === service.length - 1) return openQuote(service.selectedIndex);
+        clearReceipt();
+        setService(service.selectedIndex);
+        find('.sf-switch').focus();
+    });
+    // The shared sender sets disabled after validation and clears it in finally.
+    // Keep the same building and draft until its response is accounted for.
+    const controls = [...panel.querySelectorAll('input, textarea, select, button:not(.sf-send)'),
+        ...(search ? search.elements : [])];
+    new MutationObserver(() => {
+        for (const control of controls) control.disabled = send.disabled;
+        form.setAttribute('aria-busy', String(send.disabled));
+    }).observe(send, { attributes: true, attributeFilter: ['disabled'] });
+
+    form.addEventListener('submit', event => {
+        if (send.disabled) {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        }
+        if (find('#phone').value) details.open = true;
+    }, true);
+    // script.js registers first and cancels native submission synchronously.
+    // If it fails to load, keep personal details on the page and offer email.
+    form.addEventListener('submit', event => {
+        if (event.defaultPrevented) return;
+        event.preventDefault();
+        receipt.className = 'form-message error';
+        receipt.textContent = 'This form is unavailable. Please email contact@cohi.energy.';
+    });
+    // script.js builds FormData before validation. Keep the editable list
+    // separate from the message sent to Cohi, including on failed attempts.
+    form.addEventListener('formdata', event => {
+        const [address, description] = requestedBuildings();
+        if (!address) return; // Keep the shared form's required-field check.
+        const lines = [service.value + ' requested for ' + address + '.'];
+        if (description) lines.push(description);
+        if (building?.apn) lines.push('APN ' + building.apn);
+        if (building?.alias) lines.push('Entered address: ' + building.alias);
+        if (building?.status) lines.push('City record only: ' + building.year + ' · ' + building.status);
+        if (fromGuide) lines.push('Referred from the SF energy comparison.');
+        if (notes.value.trim()) lines.push(notes.value.trim());
+        event.formData.set('message', lines.join('\n'));
+        if (building?.confirmed) event.formData.set('building_address', building.address);
+    });
+    form.addEventListener('reset', () => {
+        take(draftKey);
+        details.open = false;
+        queueMicrotask(() => setService(building?.action || 0));
+    });
+
+    if (search) {
+        const input = find('#sf-address');
+        const statuses = {
+            'Complied': [3, 'Plan the next filing', 'The city shows this year as complete. We can help with the next filing.'],
+            'Exempt': [null, '', 'The city shows an exemption for this reporting year. State coverage depends on separate rules.'],
+            'Upcoming': [3, 'Plan the next filing', 'This requirement is upcoming. We can prepare the next report.'],
+            'Violation - Did Not Report': [0, 'Request a filing quote', 'The city has no report on file. We can handle the filing and any corrections.'],
+            'Violation - Insufficient Data': [4, 'Get help correcting my filing', 'The city needs more information. We can check the report and submit corrections.'],
+        };
+        const limits = {
+            not_found: 'We couldn’t match this address or APN. Check the address on your notice or ask us to check.',
+            ambiguous: 'Several buildings may match. Try the APN or ask us to check the record.',
+            stale: 'The available city record is out of date. We can verify the filing with the city.',
+            missing_data: 'We found the building but couldn’t confirm a current filing status.',
+            limited: 'Too many checks. Wait a minute and try again.',
+            invalid: 'Check your address or parcel number and try again.',
+            unavailable: 'The city lookup is temporarily unavailable. We can check the record for you.',
+        };
+        function clear() {
+            clearReceipt();
+            building = null;
+            selected = 0;
+            panel.hidden = result.hidden = form.hidden = true;
+            search.hidden = false;
+            find('.sf-progress').textContent = '';
+            request.setAttribute('aria-expanded', 'false');
+        }
+        function show(data, query) {
+            const confirmed = data.outcome === 'matched' && data.address && data.year && Object.hasOwn(statuses, data.status);
+            const [action, label, text] = confirmed ? statuses[data.status] :
+                [5, 'Ask Cohi to check', limits[data.outcome] || limits.unavailable];
+            const official = confirmed || data.outcome === 'missing_data';
+            const address = official && data.address || query;
+            const normalize = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const alias = official && ![address, data.apn || ''].some(value => normalize(query) === normalize(value)) ? query : '';
+            building = { address, action, alias, confirmed, apn: official && data.apn,
+                year: data.year, status: confirmed ? data.status : null };
+            selected = action ?? 0;
+            search.hidden = true;
+            result.hidden = panel.hidden = false;
+            find('.sf-building').textContent = address;
+            find('.sf-alias').textContent = alias ? 'You entered ' + alias + '. SF Environment lists this parcel under the address above.' : '';
+            find('.sf-meta').textContent = [
+                building.apn && 'APN ' + building.apn, 'SF Environment',
+                data.source_date && 'Updated ' + data.source_date,
+            ].filter(Boolean).join(' · ');
+            find('.sf-status').hidden = !confirmed;
+            find('.sf-status strong').textContent = confirmed ? data.year + ' · ' + data.status : '';
+            find('.sf-offer').textContent = text;
+            find('.sf-miss').hidden = Boolean(confirmed);
+            request.hidden = action === null;
+            request.textContent = label;
+            result.focus();
+        }
+        cancelSearch = connectSearch(search, input, 'lookup', clear,
+            text => { find('.sf-progress').textContent = text; }, show);
+        find('.sf-change').addEventListener('click', () => {
+            cancelSearch();
+            input.focus();
+            input.select();
+        });
+        find('.sf-retry').addEventListener('click', () => {
+            cancelSearch();
+            search.requestSubmit();
+        });
+        request.addEventListener('click', () => openQuote(building.action, request));
+    }
+
+    document.querySelectorAll('a[href="#benchmarking-contact"]').forEach(link => {
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            const type = link.dataset.service;
+            if (type === 'portfolio') {
+                openQuote(service.length - 1, link);
+            } else {
+                openQuote(type && type !== 'current' ? Number(type) : selected, link);
+            }
+        });
+    });
+    function followHash() {
+        if (location.hash === '#benchmarking-contact') openQuote(selected);
+    }
+    window.addEventListener('hashchange', followHash);
+    followHash();
+    find('#quote-by-email').hidden = true;
+})();

@@ -25,91 +25,53 @@ source for the one-page US Letter brochure at `assets/cohi-benchmarking.pdf`.
 The brochure links to the existing San Francisco inquiry URL. This is a customer-facing marketing brochure, not an internal
 report packet.
 
-The webpage's experience section uses plain-text names based on the user's
-confirmation that Cohi has worked on buildings for these organizations. It does
-not claim endorsements, partnerships or work across their entire portfolios.
-The brochure does not contain company references. Permission to publish these
-references has not been verified.
+The two service pages list six companies whose buildings Cohi has benchmarked.
+The names describe building-level experience. No company logos are used.
+[FirstService Residential](https://www.fsresidential.com/california/),
+[Action Property Management](https://www.actionlife.com/),
+[Associa Northern California](https://www.associaonline.com/branch-locations),
+[Powerstone Property Management](https://www.powerstonepm.com/),
+[Structure Properties](https://structureproperties.com/) and Anvil Property
+Management are the approved display names. The Anvil name was supplied directly.
+Permission for public customer references is unverified.
 
-Name checks: [FirstService Residential](https://www.fsresidential.com/california/)
-(the supplied FSR), [Action Property Management](https://www.actionlife.com/),
-[Associa](https://www.associaonline.com/),
-[Structure Properties](https://structureproperties.com/) and
-[Powerstone Property Management](https://www.powerstonepm.com/).
-The user identified [GLIDE](https://www.glide.org/programs/welcome-center/) and
-confirmed that Cohi's work was on properties GLIDE manages. Use its official
-uppercase spelling. Anvil Property Management remains as supplied by the user;
-its exact entity has not been confirmed. No company links or logos are used.
-Public company sites verify spelling, not Cohi's work or reference permissions.
+## Service and comparison pages
 
-Content sources, checked December 3, 2026:
+- `benchmarking.html` checks an address or parcel once on submission. It keeps
+  the official year and status visible above the optional quote. The city
+  result can help select a service. It never determines state coverage.
+- `ca-benchmarking.html` puts gross versus conditioned area,
+  deadlines, ownership and the 24-unit examples before the service walkthrough.
+  A city check is optional and opens the SF page.
+- `energy-benchmarking.html` at `/energy-benchmarking` compares a whole-building Site EUI with SF reports.
+  Its address tool uses the private history snapshot. The manual comparison
+  needs only `assets/energy-2025.json`. The HTML contains the table and example.
+  Every filing-help link opens the same SF quote form.
+- The [status and energy runbook](https://github.com/cohi-energy/cohi/blob/main/docs/billing/benchmarking-lookup.md)
+  covers release order, live checks, data validation and the source audit.
+  [SF organic measurement](https://github.com/cohi-energy/cohi/blob/main/docs/analytics/sf-organic.md) covers the 46
+  search terms, evidence gaps and business metrics.
 
-- [SF Environment program](https://www.sfenvironment.org/existing-buildings-energy-performance-ordinance)
-  and [benchmarking FAQ](https://www.sfenvironment.org/benchmarking-faq): generally
-  10,000+ sq ft nonresidential and 50,000+ sq ft residential, including qualifying
-  condominiums and mixed-use properties; May 1 annual reporting for the previous
-  calendar year. Use current program guidance, not older April 1 material.
-  Coverage and exemptions require property-specific review.
-- [CEC local programs](https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/exempted-local-benchmarking):
-  SF is a recognized local reporting program. A city-accepted benchmark fulfills
-  applicable AB 802 reporting; a CEC-only submission does not satisfy SF.
-  Other exempt local programs exist, so not every building outside SF files
-  directly with the CEC.
-- [CEC program FAQ](https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/building-energy-benchmarking):
-  state reporting is due June 1 for the previous calendar year. It covers
-  buildings strictly **more than 50,000 sq ft** with no residential utility
-  accounts or at least 17 residential units, subject to exemptions. The FAQ
-  counts units even with master metering; the regulation expresses the condition
-  in terms of active residential utility accounts. Statewide condominiums are
-  excluded. Keep these rules separate from SF's local coverage and May 1 date.
-  Missing utility data does not always prevent reporting: the CEC describes
-  limited routes to report without energy data when access cannot be obtained,
-  and extensions when utilities have not provided data in time. The webpage's
-  missing-data FAQ therefore promises review of the applicable reporting options
-  rather than making complete data an absolute prerequisite.
-- [EPA benchmarking metrics](https://www.energystar.gov/buildings/benchmark/understand-metrics):
-  benchmarking and eligible-property scores differ from voluntary certification.
-  The service does not claim certification or fulfillment of a separate audit.
-- [CEC reporting instructions](https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/report-benchmarking-data):
-  how to report, including the Benchmarking Reference Number (BRN) each report
-  carries. The instructions link a building-address lookup for that number
-  (checked 2026-12-03). The lookup is a separate site outside energy.ca.gov and
-  the CEC's page does not say who runs it, so the pages link the CEC's
-  instructions and offer to look the number up. Outbound links on the two
-  service pages go only to the programs' own sites.
+### Editing and testing
 
-The two service pages exist to turn an owner who received a benchmarking letter
-into a quote request, so keep the route to the form short when editing them:
+`index.html` owns the header, footer and shared asset versions. After changing
+them, use `node scripts/sync-benchmarking-pages.mjs` from the repository root
+to regenerate the three static files. The generator adjusts local navigation
+and the quote action and omits the homepage tagline. The sync workflow rejects
+stale generated markup, service metadata or brand files. Brand assets still
+come from `scripts/sync-brand-assets.mjs`. Layout lives in `benchmarking.css`.
+All pages use the homepage fonts, halftone, menu behavior and form script.
 
-- The form follows the heading and lead in source order. On a phone a quote
-  button then lands on its first field; side by side, `benchmarking.css` places
-  the checklist and the filing example back under the lead. The checklist
-  therefore follows the submit button in the source, so the details field names
-  it in `aria-describedby`, after its own error line, which makes it the
-  field's description for a screen reader.
-- The hero title has its own size, smaller than the homepage's, so the quote
-  button stays on a laptop's first screen.
-- The letter band, the steps and the questions each link to the form. Every such
-  link carries `data-cta-destination="contact_form"` and its own
-  `data-cta-location`, so `cta_clicked` can tell them apart.
-- One name for the action: every control says "quote", except the letter band's
-  button.
+The December 2026 skyline decoration turns off at midnight Pacific on
+January 1, 2027. Reduced motion keeps the artwork still. The default HTML
+includes working email links when scripts cannot load.
 
-From a named linked worktree, use the existing Docker image without installing
-dependencies. Run `./scripts/dc.sh ensure` first. The browser check covers the
-navigation journey, mobile disclosure, local links, distinct program rules and
-print layout, and the service pages' layout: the hero quote button inside the
-first screen at laptop and phone sizes, the first form field on screen after
-each quote button is tapped on a phone, and legible links on the dark bands.
-It measures in the vendored brand fonts, so mount `brand/fonts` as shown.
-It is a manual check: no test lane runs it. The static checks in
-`scripts/tests/test-website-contact-form.mjs` run only in the `scripts` lane
-(`./scripts/dc.sh test scripts`), not in the pre-push gate or CI, so run that
-lane or the file itself (`node scripts/tests/test-website-contact-form.mjs`)
-after editing a page: every contact form declares its own
-`data-contact-source`, the pages agree on the `styles.css` and `script.js`
-cache versions and on the primary nav, and each service page keeps the rules
-above.
+The old letter band, checklist, reference-number walkthrough and universal
+quote-first requirements have been replaced by the lookup, state comparison
+and percentile flows. The browser checks cover those workflows, repeated and
+failed requests, mobile and keyboard navigation, the shared footer, fonts and
+the printable brochure. They run before the mirror with no live email or
+analytics. Use the existing frontend image locally after `./scripts/dc.sh ensure`.
 
 ```bash
 ./scripts/dc.sh run --rm --no-deps \
@@ -132,6 +94,19 @@ The exporter refuses a layout taller than one Letter page and requires all
 three brand fonts to load. The PDF contains selectable text and live links.
 It is a web/email/office-print asset, without commercial press bleed or CMYK
 conversion. Stop the owned stack with `./scripts/dc.sh stop` when finished.
+
+### Sources for the approved copy
+
+- [SF Environment](https://www.sfenvironment.org/benchmarking-overview) and
+  its [FAQ](https://www.sfenvironment.org/benchmarking-faq) explain the May 1
+  deadline, the local size thresholds and when a single filing covers both rules.
+- The [California Energy Commission](https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/building-energy-benchmarking)
+  explains the June 1 deadline, unit count, area and exemptions. Its
+  [recognized local programs](https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/exempted-local-benchmarking)
+  include San Francisco. Verify program changes with both agencies before each
+  filing season.
+- [SF Environment's directory](https://www.sfenvironment.org/help-benchmarking)
+  is the source of the consultant link. Keep the listing separate from a city endorsement.
 
 ## Repository Ownership
 

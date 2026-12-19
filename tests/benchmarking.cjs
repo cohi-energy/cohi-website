@@ -13,6 +13,7 @@ const fonts = [
   ['Inter', 'inter/Inter-Variable.ttf'],
   ['Geist Mono', 'geist-mono/GeistMono-Variable.ttf'],
 ];
+const root = path.resolve(__dirname, '..');
 const server = createServer(fontRoot);
 
 (async () => {
@@ -29,10 +30,46 @@ const server = createServer(fontRoot);
     browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
     const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
     const submissions = [];
+    const checks = [];
     let acceptSubmission = false;
     // Keep smoke checks independent of analytics and optional external services.
-    await page.route('**/*', route => {
+    await page.route('**/*', async route => {
       const url = new URL(route.request().url());
+      if (url.pathname.startsWith('/api/benchmarking/')) {
+        const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Allow-Methods': 'POST' };
+        if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+        assert.equal(route.request().method(), 'POST');
+        assert.equal(url.search, '');
+        const { address } = route.request().postDataJSON();
+        checks.push(address);
+        if (address === 'slow') await new Promise(resolve => setTimeout(resolve, 140));
+        let json;
+        const record = { address: '100 Test St', apn: '0001/002', year: 2025 };
+        if (['not_found', 'missing_data', 'stale', 'unavailable', 'ambiguous'].includes(address)) {
+          json = { outcome: address };
+          if (address === 'missing_data') json.records = [{ address: '101 Test St', apn: '0001/003', eui: null }];
+        } else if (url.pathname.endsWith('/compare')) {
+          const item = { ...record, eui: 35, percentile: 61.0294117647, group: 'Multifamily', building_type: 'Multifamily' };
+          if (address === 'revised') item.percentile = 9;
+          if (address === '0001/002-A') item.apn = address;
+          if (address === 'no-parcel') delete item.apn;
+          json = { outcome: 'matched', records: [item], latest_year: 2025 };
+          if (address === 'lots') {
+            json.outcome = 'ambiguous';
+            json.records.push({ ...item, year: 2024, eui: 1111, percentile: 100, excluded: true, apn: '0001/003', group: 'All SF buildings' });
+          }
+        } else {
+          if (address === 'no-parcel') record.apn = null;
+          const status = { '0001/002': 'Violation - Insufficient Data', correction: 'Violation - Insufficient Data', done: 'Complied', exempt: 'Exempt', upcoming: 'Upcoming' };
+          json = { outcome: 'matched', ...record, source_date: '2026-12-14', status: status[address] || 'Violation - Did Not Report' };
+        }
+        return route.fulfill({ status: address === 'limited' ? 429 : 200, json, headers });
+      }
+      if (route.request().method() === 'OPTIONS') {
+        return route.fulfill({ status: 204, headers: {
+          'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Allow-Methods': 'POST',
+        } });
+      }
       if (url.pathname === '/api/contact/submissions') {
         submissions.push(route.request().postDataJSON());
         return route.fulfill({
@@ -51,9 +88,9 @@ const server = createServer(fontRoot);
       return route.continue();
     });
     const errors = [];
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
     const adSuffix = '?utm_source=google&gclid=test-click#benchmarking-contact';
-    for (const slug of ['benchmarking', 'ca-benchmarking']) {
+    for (const slug of ['benchmarking', 'ca-benchmarking', 'energy-benchmarking']) {
       await page.goto(`${origin}/${slug}.html${adSuffix}`);
       assert.equal(page.url(), `${origin}/${slug}${adSuffix}`, 'Keep ad attribution and the form anchor on legacy URLs');
       assert.equal(await page.evaluate(() => performance.getEntriesByType('navigation')[0].name.split('?')[0]),
@@ -62,7 +99,7 @@ const server = createServer(fontRoot);
     for (const oldPath of ['/california-ab-802-benchmarking', '/california-ab-802-benchmarking.html']) {
       await page.goto(origin + oldPath + adSuffix, { waitUntil: 'commit' });
       await page.waitForURL(origin + '/ca-benchmarking' + adSuffix, { timeout: 5000 });
-      assert.equal(await page.locator('h1').textContent(), 'California AB 802 Energy Benchmarking Services');
+      assert.equal(await page.locator('h1').textContent(), 'AB 802 energy benchmarking in San Francisco');
       assert.equal(await page.locator('#benchmarking-contact').count(), 1);
     }
     const noScript = await browser.newPage({ javaScriptEnabled: false });
@@ -73,9 +110,9 @@ const server = createServer(fontRoot);
     await page.goto(origin + '/sf/benchmarking/index.html' + adSuffix, { waitUntil: 'commit' });
     await page.waitForURL(origin + '/benchmarking' + adSuffix);
     assert.equal(await page.locator('h1').textContent(), 'San Francisco Energy Benchmarking Services');
-    // The conversion-layout rules are collected, so one run reports every broken one.
-    const broken = [];
-    const rule = (ok, message) => { if (!ok) broken.push(message); };
+    page.setDefaultTimeout(4000);
+    assert.equal(await page.locator('form.sf-search').count(), 1, 'The SF opening starts with a building check');
+    assert.equal(await page.locator('#contact-form:visible').count(), 1, 'Direct postcard quote');
     // Opens a page and waits for its fonts, so a measurement is of the final layout.
     const open = async url => {
       await page.goto(url);
@@ -87,13 +124,11 @@ const server = createServer(fontRoot);
       'The brand fonts are loaded before anything is measured',
     );
     assert.equal(await page.getByRole('textbox', { name: 'Address', exact: true }).count(), 1, 'The homepage keeps its address field');
-    const homeCardLinkInk = await page.locator('.plan-card-copy a').first().evaluate(el => getComputedStyle(el).color);
     const headingStyle = locator => locator.evaluate(el => {
       const style = getComputedStyle(el);
       return Object.fromEntries(['fontFamily', 'fontWeight', 'fontSize', 'letterSpacing', 'lineHeight'].map(key => [key, style[key]]));
     });
     const homeHeroStyle = await headingStyle(page.locator('h1'));
-    const homeSectionStyle = await headingStyle(page.locator('.process-title').first());
     const link = page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Benchmarking', exact: true });
     assert.equal(await link.count(), 1, 'Homepage topbar must expose the benchmarking service');
     await link.click();
@@ -116,94 +151,595 @@ const server = createServer(fontRoot);
     const serviceHeroStyle = await headingStyle(page.locator('h1'));
     assert.equal(serviceHeroStyle.fontFamily, homeHeroStyle.fontFamily, 'Hero family follows the homepage');
     assert.equal(serviceHeroStyle.fontWeight, homeHeroStyle.fontWeight, 'Hero weight follows the homepage');
-    assert.deepEqual(await headingStyle(page.locator('#why-title')), homeSectionStyle, 'Section typography follows the homepage');
-    const serviceCardLinkInk = await page.locator('.bm-program > .bm-text-link').first().evaluate(el => getComputedStyle(el).color);
-    rule(homeCardLinkInk === serviceCardLinkInk, `Homepage card links are ${homeCardLinkInk}, the service pages' card links ${serviceCardLinkInk}`);
-    // Side by side, the text beside the form reads as one block centred on the card.
-    const contactBlock = () => page.evaluate(() => {
-      const form = document.getElementById('contact-form').getBoundingClientRect();
-      const checklist = document.querySelector('.bm-quote-checklist').getBoundingClientRect();
-      const lastCopy = document.querySelector('.bm-filing-example .plan-card-copy');
-      const card = document.getElementById('contact-form');
-      const inFlow = [...card.children].filter(child => !['absolute', 'fixed'].includes(getComputedStyle(child).position));
-      const contentBottom = Math.max(...inFlow.map(child => child.getBoundingClientRect().bottom + parseFloat(getComputedStyle(child).marginBottom)));
+    const sf = 'benchmarking';
+    const ab = 'ca-benchmarking';
+    const guide = 'energy-benchmarking';
+    const visit = file => open(origin + '/' + file);
+    const $ = selector => page.locator(selector);
+    const click = selector => $(selector).click();
+    const visible = selector => $(selector).waitFor({ state: 'visible' });
+    const text = selector => $(selector).innerText();
+    const shots = process.env.SCREENSHOT_DIR;
+    async function capture(file) {
+      if (shots) await page.screenshot({ path: path.join(shots, file + '.png'), fullPage: true });
+    }
+    const state = () => page.evaluate(() => {
+      const read = (selector, prop, pseudo) => getComputedStyle(document.querySelector(selector), pseudo)[prop];
       return {
-        blankUnderContent: form.bottom - contentBottom - parseFloat(getComputedStyle(card).paddingBottom),
-        above: document.getElementById('contact-title').getBoundingClientRect().top - form.top,
-        below: form.bottom - lastCopy.getBoundingClientRect().bottom - parseFloat(getComputedStyle(lastCopy).marginBottom),
-        checklistBesideForm: checklist.right <= form.left && checklist.top >= form.top,
+        menu: [...document.querySelectorAll('nav a')].map(a => a.textContent),
+        title: read('h1', 'fontFamily'), copy: read('body', 'fontFamily'),
+        cta: read('.nav-cta', 'fontFamily'), header: read('.site-header', 'backgroundColor'),
+        dot: read('body', 'backgroundImage', '::before'), pitch: read('body', 'backgroundSize', '::before'),
+        logo: document.querySelector('.brand img').src, end: document.querySelector('.footer-brand img').src,
+        links: [...document.querySelectorAll('.footer-contact a')].map(a => a.href),
       };
     });
-    const beside = await contactBlock();
-    rule(beside.checklistBesideForm, 'On a desktop the quote checklist no longer sits beside the form');
-    rule(
-      Math.abs(beside.above - beside.below) < 1,
-      `On a desktop the contact text is off the form's centre: ${beside.above}px above it, ${beside.below}px below`,
-    );
-    // The card keeps its own height: stretched to match taller text, it shows
-    // a blank band under the submit button.
-    rule(Math.abs(beside.blankUnderContent) < 1, `On a desktop the form card has ${beside.blankUnderContent}px of blank space under its content`);
-    // The text is the taller side today. Should the form become the taller
-    // one, the heading and the notes must still read as one centred block.
-    const tallerForm = await page.addStyleTag({ content: '#contact-form { min-height: 900px; }' });
-    const besideTaller = await contactBlock();
-    await tallerForm.evaluate(style => style.remove());
-    rule(
-      besideTaller.above > 1 && Math.abs(besideTaller.above - besideTaller.below) < 1,
-      `Beside a taller form the contact text is off its centre: ${besideTaller.above}px above it, ${besideTaller.below}px below`,
-    );
-    const whyTitleBox = await page.locator('#why-title').boundingBox();
-    const whyCopyBox = await page.locator('.bm-prose').boundingBox();
-    assert.ok(Math.abs(whyTitleBox.y + whyTitleBox.height / 2 - whyCopyBox.y - whyCopyBox.height / 2) < 1, 'Explainer heading is vertically centered beside its text');
-    async function checkFaqHeadingCenter() {
-      const titleBox = await page.locator('#faq-title').boundingBox();
-      const listBox = await page.locator('#benchmarking-faq .faq-list').boundingBox();
-      assert.ok(Math.abs(titleBox.y + titleBox.height / 2 - listBox.y - listBox.height / 2) < 1, 'FAQ heading stays vertically centered beside its answers');
+    // Compare the real marketing styles and fonts, including short phone viewports.
+    for (const [width, height] of [[1440, 900], [1024, 650], [390, 650], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await open(origin);
+      const expected = await state();
+      assert.equal(expected.pitch, '14px 14px');
+      assert.equal(await $('.footer-copy').count(), 1);
+      for (const file of [sf, ab, guide]) {
+        await visit(file);
+        const label = file + ' at ' + width;
+        assert.deepEqual(await state(), expected, label);
+        await page.evaluate(() => document.documentElement.style.setProperty('--grain-halftone-size', '17px'));
+        assert.equal((await state()).pitch, '17px 17px', label + ' shared style change');
+        await page.evaluate(() => document.documentElement.style.removeProperty('--grain-halftone-size'));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, label);
+        assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('a[href^="#"]')]
+          .filter(a => !document.getElementById(a.hash.slice(1))).map(a => a.hash)), [], label);
+        assert.equal(await $('.footer-copy').count(), 0);
+        assert.equal(await page.evaluate(() => document.getAnimations().length), 0, 'Reduced motion');
+        if (file !== guide) {
+          assert.equal(await $('.sf-managed li').count(), 6);
+          assert.equal(await $('#cohi-steps li:last-child .sfw-approval-check').count(), 1);
+          const boxes = await $('.sf-managed li').evaluateAll(items =>
+            items.map(el => [el.offsetTop, Math.round(el.offsetHeight / parseFloat(getComputedStyle(el).lineHeight))]));
+          assert.equal(new Set(boxes.map(box => box[0])).size, width > 640 ? 2 : 6, label);
+          if (width > 640) assert.ok(boxes.every(box => box[1] === 2), label + ' company names ' + JSON.stringify(boxes));
+          const steps = await $('#cohi-steps li').evaluateAll(items => items.map(el => el.getBoundingClientRect().top));
+          assert.equal(new Set(steps).size, width > 640 ? 1 : 4, label);
+          assert.ok(await $('.sf-proof').evaluate(el => ['borderTopWidth', 'borderBottomWidth']
+            .every(k => getComputedStyle(el)[k] === '0px')));
+        }
+        if (file === ab) {
+          assert.ok(await $('.sf-ab-rules table').evaluate(el => el.scrollWidth <= el.parentElement.clientWidth + 1), label);
+          assert.equal(await $('.sf-ab-rules tr').count(), 6);
+        }
+        const action = $(file === sf ? '.sf-check' : file === ab ? '.sf-ab-start' : '.eg-search');
+        const box = await action.boundingBox();
+        assert.ok(box && box.y < height && box.x + box.width <= width, label + ' opening action');
+        if (width === 1440 || width === 390) await capture(file + width);
+        if (width <= 390) {
+          await click('.nav-toggle');
+          await page.keyboard.press('Escape');
+          assert.equal(await $('.nav-toggle').getAttribute('aria-expanded'), 'false');
+          assert.ok(await $('.nav-toggle').evaluate(el => document.activeElement === el));
+          await click('.nav-toggle');
+        }
+        await page.getByRole('navigation').getByText('FAQ', { exact: true }).click();
+        await visible('.site-header.is-solid');
+        assert.equal(await $('.nav-toggle').getAttribute('aria-expanded'), 'false');
+        const top = await $(file === guide ? '#eg-faq' : '#benchmarking-faq').boundingBox();
+        assert.ok(top.y >= (await $('.site-header').boundingBox()).height - 1, label + ' FAQ anchor');
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        for (const selector of ['.footer-brand img', '.footer-mail', '.footer-legal']) {
+          const rect = await $(selector).boundingBox();
+          assert.ok(rect && rect.x >= 0 && rect.y > 0 && rect.y + rect.height <= height + 1 &&
+            rect.x + rect.width <= width + 1, label + selector + JSON.stringify(rect));
+        }
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await $('.site-header.is-solid').waitFor({ state: 'detached' });
+      }
     }
-    await checkFaqHeadingCenter();
-    const firstQuestion = page.locator('#benchmarking-faq summary').first();
-    await firstQuestion.click();
-    await checkFaqHeadingCenter();
-    await firstQuestion.click();
-    const stepTops = await page.locator('.bm-workflow > li').evaluateAll(steps => steps.map(step => step.getBoundingClientRect().top));
-    assert.equal(stepTops.length, 4);
-    assert.ok(stepTops.every((top, index) => index === 0 || top > stepTops[index - 1]), 'Process cards form a readable vertical stack beside the heading');
-    const inquiryLink = page.locator('.hero').getByRole('link', { name: 'Get an SF benchmarking quote', exact: true });
-    assert.equal(await inquiryLink.getAttribute('href'), '#benchmarking-contact', 'Benchmarking inquiries stay on this page');
-    await inquiryLink.click();
-    assert.equal(new URL(page.url()).hash, '#benchmarking-contact');
-    const inquiry = page.getByRole('form', { name: 'Let’s take care of the paperwork.' });
-    assert.equal(await inquiry.count(), 1, 'Benchmarking has a dedicated, labelled form');
-    assert.equal(await inquiry.locator('[name="building_address"]').count(), 0, 'Benchmarking does not ask for a single building address');
-    // Found by role alone: the label is checked with the other page copy in
-    // scripts/tests/test-website-contact-form.mjs.
-    const submit = inquiry.getByRole('button');
-    assert.equal(await submit.count(), 1, 'The inquiry form has one button');
-    await submit.click();
-    assert.equal(submissions.length, 0, 'Required fields prevent an empty inquiry');
-    assert.equal(await inquiry.locator('#name').getAttribute('aria-invalid'), 'true');
-    assert.ok(await inquiry.locator('#name').evaluate(el => el === document.activeElement));
-    await inquiry.getByRole('textbox', { name: 'Name', exact: true }).fill('Benchmarking Preview');
-    await inquiry.getByRole('textbox', { name: 'Email', exact: true }).fill('benchmarking@example.com');
-    const portfolioDetails = '3 multifamily buildings and 1 commercial building. We received reporting notices.';
-    await inquiry.getByRole('textbox', { name: 'Building or portfolio details', exact: true }).fill(portfolioDetails);
-    await submit.click();
-    await page.waitForFunction(() => document.getElementById('form-message').classList.contains('error'));
+
+    await page.setViewportSize({ width: 390, height: 750 });
+    await visit(sf);
+    const lookup = async value => {
+      await $('#sf-address').fill(value);
+      await $('#sf-address').press('Enter');
+      await visible('.sf-result');
+    };
+    await $('#sf-address').fill('slow');
+    await $('#sf-address').press('Enter');
+    await visible('.sf-progress');
+    await $('#sf-address').fill('changed');
+    await page.waitForTimeout(180);
+    assert.equal(await $('.sf-result:visible').count(), 0, 'Late result is discarded');
+    const before = checks.length;
+    await lookup('77 Side St');
+    assert.equal(checks.length, before + 1);
+    assert.match(await text('.sf-meta'), /0001\/002.*2026-12-14/);
+    assert.match(await text('.sf-alias'), /77 Side St/);
+    assert.match(await text('.sf-status'), /2025.*Did Not Report/);
+    assert.equal(await $('#contact-form:visible').count(), 0);
+    assert.equal(submissions.length, 0);
+    await click('.sf-request');
+    assert.equal(await $('#contact-form input:visible:not(#reference_code)').count(), 2);
+    assert.equal(await $('#contact-form textarea:visible').count(), 0);
+    assert.ok(await $('.sf-result').isVisible());
+    assert.equal(await $('#contact-form').evaluate(el => el.previousElementSibling.className), 'sf-result');
+    await click('.sf-send');
+    assert.equal(await $('#name').getAttribute('aria-invalid'), 'true');
+    assert.ok(await $('#name').evaluate(el => el === document.activeElement));
+    assert.equal(submissions.length, 0);
+    const contact = async () => {
+      await $('#name').fill('Test Manager');
+      await $('#email').fill('manager@example.com');
+    };
+    await contact();
+    await click('.sf-close');
+    await click('.sf-request');
+    assert.equal(await $('#name').inputValue(), 'Test Manager');
+    await capture('quote-390');
+    await click('.sf-send');
+    await visible('#form-message.error');
     assert.equal(submissions.length, 1);
-    assert.equal(submissions[0].source, 'website_contact_form_benchmarking');
-    assert.equal(submissions[0].page_url, `${origin}/benchmarking#benchmarking-contact`);
-    assert.equal(submissions[0].building_address, '', 'The shared submission flow accepts an omitted address');
-    assert.equal(submissions[0].message, portfolioDetails);
-    assert.match(await inquiry.locator('#form-message').textContent(), /could not submit/);
-    assert.equal(await inquiry.locator('#message').inputValue(), portfolioDetails, 'A failed request keeps portfolio details');
-    assert.ok(await submit.isEnabled(), 'A failed request allows a retry');
+    assert.equal(submissions[0].page_url, origin + '/benchmarking');
+    assert.equal(await $('#email').inputValue(), 'manager@example.com');
     acceptSubmission = true;
-    await submit.click();
-    await page.waitForFunction(() => document.getElementById('form-message').classList.contains('success'));
+    await click('.sf-send');
+    await visible('#form-message.success');
     assert.equal(submissions.length, 2);
-    assert.match(await inquiry.locator('#form-message').textContent(), /received your request/);
-    assert.equal(await inquiry.locator('#message').inputValue(), '', 'An accepted inquiry clears the form');
-    assert.ok(await submit.isEnabled());
+    assert.match(submissions.at(-1).message, /Full annual filing.*100 Test St/);
+    assert.equal(submissions.at(-1).building_address, '100 Test St');
+    assert.equal(submissions.at(-1).source, 'website_contact_form_benchmarking');
+    assert.doesNotMatch(submissions.at(-1).page_url, /Side|Test|0001/);
+    assert.equal(await $('#email').inputValue(), '');
+    await click('.sf-change');
+    await lookup('correction');
+    await click('.sf-request');
+    assert.equal(await text('.sf-kind'), 'Filing correction');
+    await contact();
+    await click('.sf-extra summary');
+    await $('.sf-notes').fill('Keep this note');
+    await click('.sf-change');
+    await lookup('upcoming');
+    await click('.sf-request');
+    assert.equal(await text('.sf-kind'), 'Next annual filing');
+    assert.equal(await $('.sf-notes').inputValue(), 'Keep this note');
+    assert.equal(await $('#name').inputValue(), 'Test Manager');
+    await click('.sf-listing');
+    assert.equal(await text('.sf-kind'), 'Review an incorrect listing');
+    await click('.sf-guidance');
+    assert.equal(await text('.sf-kind'), 'Guided first filing');
+    await click('.sf-switch');
+    await $('.sf-select').selectOption({ label: 'Filing correction' });
+    assert.equal(await text('.sf-kind'), 'Filing correction');
+    for (const [input, pattern] of [
+      ['done', /complete/], ['exempt', /exemption/], ['missing_data', /current filing/],
+      ['stale', /out of date/], ['unavailable', /temporarily/], ['ambiguous', /Several/],
+      ['limited', /minute/], ['not_found', /couldn’t match/],
+    ]) {
+      await click('.sf-change');
+      await lookup(input);
+      assert.match(await text('.sf-offer'), pattern);
+      if (input === 'exempt') assert.equal(await $('.sf-request:visible').count(), 0);
+    }
+    await click('.sf-request');
+    assert.equal(await text('.sf-kind'), 'Check my building');
+    await click('.sf-send');
+    await visible('#form-message.success');
+    assert.match(submissions.at(-1).message, /Check my building.*not_found[\s\S]*Keep this note/);
+    assert.doesNotMatch(submissions.at(-1).message, /2025|0001/);
+    for (const file of [sf, ab]) {
+      const count = submissions.length;
+      await visit(file);
+      await click(file === sf ? '.nav-cta' : '.sf-ab-start');
+      assert.equal(await $('#name').inputValue(), '');
+      await contact();
+      await click('.sf-portfolio');
+      await $('#message').fill('1 Sample Ave\n2 Sample Ave');
+      await click('.sf-send');
+      await visible('#form-message.success');
+      assert.equal(submissions.length, count + 1);
+      assert.match(submissions.at(-1).message, /Portfolio quote.*1 Sample Ave\n2 Sample Ave/);
+      assert.equal(submissions.at(-1).page_url, origin + '/' + file);
+      assert.equal(submissions.at(-1).source, file === sf ? 'website_contact_form_benchmarking' :
+        'website_contact_form_california_benchmarking');
+    }
+
+    const problems = [];
+    function verify(value, description) {
+      if (!value) problems.push(description);
+    }
+    // The arithmetic and API response cases are independent of layout.
+    const compare = async value => {
+      await $('#eg-address').fill(value);
+      await $('#eg-address').press('Enter');
+      await page.waitForFunction(() => !document.querySelector('.eg-search').disabled);
+    };
+    await visit(guide);
+    await visible('.eg-controls');
+    await click('.eg-compare');
+    assert.equal(await text('.eg-rank'), '61st percentile');
+    assert.match(await text('.eg-legend'), /Lower is better\s+Higher energy use/);
+    const gradient = await $('.eg-scale .eg-track').evaluate(el => getComputedStyle(el).backgroundImage);
+    assert.match(gradient, /^linear-gradient\(90deg/);
+    await $('.eg-value').fill('1');
+    assert.equal(await text('.eg-rank'), 'Below 1st percentile');
+    await $('.eg-value').fill('1000');
+    assert.equal(await text('.eg-rank'), 'Above 99th percentile');
+    await $('.eg-value').fill('');
+    assert.equal(await $('.eg-plot:visible').count(), 0);
+    await $('.eg-value').fill('1001');
+    assert.equal(await $('.eg-plot:visible').count(), 0);
+    await $('.eg-value').fill('31.5');
+    const peers = JSON.parse(await fs.readFile(path.join(root, 'assets/energy-2025.json'))).Multifamily;
+    const expected = peers.reduce((sum, v) => sum + (v < 31.5 ? 1 : v === 31.5 ? 0.5 : 0), 0) * 100 / peers.length;
+    assert.equal(await $('.eg-plot').evaluate(el => parseFloat(el.style.getPropertyValue('--rank'))), expected);
+    await $('.eg-group').selectOption('Office');
+    assert.match(await text('.eg-context'), /Office/);
+    await click('.eg-reset');
+    await click('.eg-method-link');
+    assert.equal(await $('#eg-method').getAttribute('open'), '');
+    await compare('100 Test St');
+    assert.equal(await text('.eg-rank'), '61st percentile');
+    assert.doesNotMatch(await text('.eg-result'), /reports/);
+    await $('#eg-address').fill('different');
+    assert.equal(await $('.eg-plot:visible').count(), 0);
+    await compare('lots');
+    assert.equal(await $('.eg-matches button').count(), 2);
+    await $('.eg-matches button').last().click();
+    assert.match(await text('.eg-year'), /Earlier reading.*2024/);
+    assert.match(await text('.eg-context'), /All SF buildings/);
+    assert.match(await text('.eg-caution'), /broader group.*outside/);
+    for (const [query, pattern] of [['not_found', /couldn’t match/], ['missing_data', /no usable/], ['unavailable', /unavailable/]]) {
+      await compare(query);
+      assert.match(await text('.eg-note'), pattern);
+      assert.equal(await $('.eg-plot:visible').count(), 0);
+    }
+    await click('.eg-compare');
+    await $('.eg-value').fill('35');
+    assert.equal(await text('.eg-rank'), '61st percentile');
+
+    // Exercise both layouts, distinct quote links and the mobile close control.
+    for (const width of [390, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await visit(guide);
+      await visible('.eg-controls');
+      await click('.eg-compare');
+      await visible('.eg-plot');
+      await capture('percentile-' + width);
+      await compare('100 Test St');
+      await click(width === 390 ? '.eg-help' : '.eg-quote');
+      await page.waitForURL(origin + '/benchmarking#benchmarking-contact');
+      await visible('#contact-form');
+      verify(await $('#message').inputValue() === '100 Test St · APN 0001/002', 'Keep the matched record and APN at ' + width);
+      await $('#message').fill('Existing portfolio');
+      await contact();
+      if (width === 390) await click('.sf-close');
+      await click('.sf-comparison');
+      await visible('.eg-controls');
+      await compare('100 Test St');
+      await click('.nav-cta');
+      await visible('#contact-form');
+      assert.equal(await $('#message').inputValue(), 'Existing portfolio');
+      assert.equal(await $('#name').inputValue(), 'Test Manager');
+    }
+
+    await visit(guide);
+    await visible('.eg-controls');
+    await $('#eg-address').fill('missing_data');
+    await click('.eg-search');
+    await page.getByText(/no usable Site EUI/).waitFor();
+    await click('.eg-help');
+    await visible('#contact-form');
+    verify(await $('#message').inputValue() === '101 Test St · APN 0001/003', 'Keep the address and APN even without a reading');
+
+    // Follow a reporting ID directly and verify the intercepted quote, not just the chart.
+    await visit(guide);
+    await $('#eg-address').fill('0001/002-A');
+    await click('.eg-search');
+    await visible('.eg-found');
+    await click('.eg-quote');
+    await visible('#contact-form');
+    await contact();
+    await click('.sf-send');
+    await visible('#form-message.success');
+    const inquiry = submissions.at(-1);
+    verify(inquiry.message.includes('100 Test St · APN 0001/002-A'),
+      'Direct reporting ID survives the submitted quote at a shared street address');
+    assert.doesNotMatch(inquiry.page_url, /Test|0001/);
+
+    await visit(guide);
+    await $('#eg-address').fill('no-parcel');
+    await click('.eg-search');
+    await visible('.eg-found');
+    await click('.eg-help');
+    await visible('#contact-form');
+    assert.equal(await $('#message').inputValue(), '100 Test St', 'No parcel label without a returned APN');
+
+    await visit(sf);
+    await lookup('0001/002');
+    await click('.sf-request');
+    await click('.sf-comparison');
+    await visible('.eg-controls');
+    await click('.eg-help');
+    await visible('#contact-form');
+    verify((await $('#message').inputValue()).includes('100 Test St') && await text('.sf-kind') === 'Filing correction',
+      'An untouched quote keeps the selected building and service on a comparison round trip');
+    assert.equal(await $('#name').inputValue(), '');
+    await contact();
+    await click('.sf-send');
+    await visible('#form-message.success');
+    verify(submissions.at(-1).message.includes('Filing correction requested for 100 Test St · APN 0001/002'),
+      'A recovered quote sends the parcel selected before comparison');
+
+    await visit(sf);
+    await click('.nav-cta');
+    await click('.sf-comparison');
+    await visible('.eg-controls');
+    await click('.eg-help');
+    await visible('#contact-form');
+    assert.equal(await $('#message').inputValue(), '', 'An empty quote stays empty after a comparison round trip');
+    assert.equal(await text('.sf-kind'), 'Full annual filing');
+    assert.ok(!await $('#quote-by-email').isVisible(), 'Working form hides the email fallback');
+
+    // A Back restore from the page cache resumes the very same form. Simulate
+    // the persisted event since Playwright disables this browser cache by default.
+    await contact();
+    await click('.sf-extra summary');
+    await $('.sf-notes').fill('Earlier notes');
+    const saved = await page.evaluate(() => {
+      const link = document.querySelector('.sf-comparison');
+      link.addEventListener('click', event => event.preventDefault(), { once: true });
+      link.click();
+      const value = sessionStorage.getItem('cohi.draft.' + document.querySelector('#contact-form').dataset.contactSource);
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      return JSON.parse(value)?.data.notes;
+    });
+    assert.equal(saved, 'Earlier notes');
+    assert.equal(await $('#email').inputValue(), 'manager@example.com', 'Restoring the live page keeps the current form');
+    await $('#email').fill('updated@example.com');
+    await $('.sf-notes').fill('Newer notes');
+    await page.reload();
+    verify(await $('#email').inputValue() !== 'manager@example.com' && await $('.sf-notes').inputValue() !== 'Earlier notes',
+      'Reload after a cached Back must not restore the superseded comparison draft');
+
+    // Exercise partial asset loads and out-of-order responses without sending real leads.
+    async function checkRing(selector) {
+      const button = $(selector);
+      await button.focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Shift+Tab');
+      const ratio = await button.evaluate(el => {
+        const style = getComputedStyle(el);
+        if (!el.matches(':focus-visible') || style.outlineStyle === 'none' || !parseFloat(style.outlineWidth)) return 0;
+        const light = color => {
+          const [r, g, b] = color.match(/[\d.]+/g).slice(0, 3).map(n => n / 255)
+            .map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+          return .2126 * r + .7152 * g + .0722 * b;
+        };
+        const surface = el.closest('.sfw-shell, .sf-outro, .eg-outro, .sf-message, .sf-line');
+        const background = surface && getComputedStyle(surface).backgroundColor;
+        // The other buttons sit on the light page gradient.
+        const bg = background && background !== 'rgba(0, 0, 0, 0)' ? light(background) : light(getComputedStyle(document.body).backgroundColor);
+        const fg = light(style.outlineColor);
+        return (Math.max(fg, bg) + .05) / (Math.min(fg, bg) + .05);
+      });
+      verify(ratio >= 3, selector + ' focus ring contrast ' + ratio.toFixed(2));
+    }
+    await visit(sf);
+    await checkRing('.sf-check');
+    await checkRing('.sfw-quote');
+    await checkRing('.sf-outro .sf-main');
+    await lookup('correction');
+    await checkRing('.sf-request');
+    await click('.sf-request');
+    await checkRing('.sf-send');
+    await visit(ab);
+    await checkRing('.sf-ab-start');
+    await visit(guide);
+    await checkRing('.eg-search');
+    await checkRing('.eg-outro .sf-main');
+
+    for (const file of [sf, ab, guide]) {
+      await visit(file + '?keyboard=1');
+      await page.keyboard.press('Tab');
+      const skip = await page.evaluate(() => document.activeElement.matches('a[href="#main"]')
+        && document.activeElement.getBoundingClientRect().top >= 0);
+      verify(skip, file + ' first Tab exposes the skip link');
+      if (skip) {
+        await page.keyboard.press('Enter');
+        verify(await page.evaluate(() => document.activeElement.id === 'main'), file + ' skip link focuses main');
+      }
+    }
+    const brokenAssets = url => ['/script.js', '/benchmarking.css'].includes(url.pathname);
+    const blocked = new Set();
+    await page.route(brokenAssets, route => {
+      blocked.add(new URL(route.request().url()).pathname);
+      return route.abort();
+    });
+    for (const file of [sf, ab]) {
+      blocked.clear();
+      // A hash-only visit can reuse the previous form and both loaded assets.
+      await visit(file + '?offline=1#benchmarking-contact');
+      assert.deepEqual([...blocked].sort(), ['/benchmarking.css', '/script.js']);
+      assert.equal(await page.evaluate(() => typeof resolveAppOrigin), 'undefined');
+      await visible('#contact-form');
+      const safe = await $('#contact-form').evaluate(form => {
+        const trap = form.querySelector('#reference_code');
+        return {
+          post: form.method === 'post',
+          offscreen: trap.parentElement.style.left === '-9999px' && trap.getBoundingClientRect().right <= 0,
+          prevented: !form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })),
+        };
+      });
+      verify(safe.post && safe.prevented, file + ' must prevent native submission if script.js fails');
+      verify(safe.offscreen, file + ' keeps the honeypot offscreen without the page stylesheet');
+      verify((await text('#form-message')).includes('contact@cohi.energy'), file + ' offers email if sending is unavailable');
+    }
+    await page.unroute(brokenAssets);
+
+    await visit(sf);
+    await click('.sf-portfolio');
+    await $('#message').fill('1 Sample Ave\n2 Sample Ave');
+    await lookup('100 Test St');
+    await click('.sf-request');
+    verify(await $('#message').isVisible() && (await $('#message').inputValue()).includes('2 Sample Ave'),
+      'A typed portfolio remains editable when opening a building quote');
+    const single = await $('#contact-form').evaluate(form => new FormData(form).get('message'));
+    verify(single.includes('Full annual filing requested for 100 Test St') && single.includes('1 Sample Ave\n2 Sample Ave'),
+      'A building quote includes the typed description');
+    await click('.sf-switch');
+    await $('.sf-select').selectOption({ label: 'Portfolio quote' });
+    verify(await $('#message').isVisible() && !await $('.sf-result').isVisible(), 'Portfolio switch opens the editable list');
+    await contact();
+    await click('.sf-send');
+    await visible('#form-message.success');
+    const portfolio = submissions.at(-1);
+    verify(portfolio.message.includes('100 Test St'), 'Portfolio retains the selected address alongside earlier text');
+    verify(portfolio.message.includes('1 Sample Ave\n2 Sample Ave') && !portfolio.building_address,
+      'Portfolio switch sends the saved list without a single building');
+
+    await visit(sf);
+    await lookup('0001/002');
+    await click('.sf-request');
+    await click('.sf-switch');
+    await $('.sf-select').selectOption({ label: 'Portfolio quote' });
+    const firstAddress = await $('#message').inputValue();
+    const selectedLot = '100 Test St · APN 0001/002';
+    verify(firstAddress === selectedLot, 'The portfolio starts with the selected building and parcel');
+    await $('#message').fill(firstAddress + '\n200 Test St');
+    await lookup('100 Test St');
+    await click('.sf-request');
+    await click('.sf-portfolio');
+    verify(await $('#message').inputValue() === selectedLot + '\n200 Test St', 'Returning to a portfolio lists each parcel once');
+    await contact();
+    await click('.sf-send');
+    await visible('#form-message.success');
+    verify(submissions.at(-1).message.includes(selectedLot + '\n200 Test St'), 'The portfolio sends both buildings and the APN');
+
+    await visit(sf);
+    await lookup('no-parcel');
+    await click('.sf-portfolio');
+    assert.equal(await $('#message').inputValue(), '100 Test St', 'A street-only result has no invented parcel');
+    await lookup('0001/002');
+    await click('.sf-portfolio');
+    verify(await $('#message').inputValue() === selectedLot, 'Fill in a missing parcel without duplicating the address');
+    const otherLot = '100 Test St · APN 0001/003';
+    await $('#message').fill(otherLot);
+    await lookup('0001/002');
+    await click('.sf-portfolio');
+    verify(await $('#message').inputValue() === selectedLot + '\n' + otherLot,
+      'Keep distinct parcels when their street addresses coincide');
+
+    await visit(sf);
+    await click('.nav-cta');
+    await $('#message').fill('Three buildings on Main');
+    await contact();
+    await lookup('77 Side St');
+    await click('.sf-request');
+    await click('.sf-comparison');
+    await visible('.eg-controls');
+    await click('.eg-help');
+    await visible('#contact-form');
+    verify((await $('#message').inputValue()).includes('Three buildings on Main'),
+      'Comparison round trip preserves typed details after lookup');
+
+    await visit(sf);
+    await lookup('100 Test St');
+    await click('.sf-request');
+    await contact();
+    let finish;
+    const wait = new Promise(resolve => { finish = resolve; });
+    const contactPath = '**/api/contact/submissions';
+    await page.route(contactPath, async route => {
+      if (route.request().method() === 'POST') await wait;
+      await route.fallback();
+    });
+    await click('.sf-send');
+    await page.waitForSelector('.sf-send:disabled');
+    verify(await $('.sf-change').isDisabled() && await $('.sf-switch').isDisabled() && !await $('#email').isEditable(),
+      'Pending quote locks its building, service and draft');
+    await $('.sf-portfolio').evaluate(link => link.click());
+    verify(await $('.sf-result').isVisible() && await text('.sf-kind') === 'Full annual filing',
+      'Portfolio link cannot change a pending quote');
+    finish();
+    await visible('#form-message.success');
+    await page.unroute(contactPath);
+    await click('.sf-change');
+    await lookup('upcoming');
+    await click('.sf-request');
+    verify(!await $('#form-message.success').isVisible() && await $('#email').isEditable(),
+      'New building must not inherit the last confirmation');
+
+    let release;
+    const reference = new Promise(resolve => { release = resolve; });
+    const pathToPeers = '**/assets/energy-2025.json';
+    await page.route(pathToPeers, async route => {
+      await reference;
+      await route.fallback();
+    });
+    await visit(guide);
+    await $('#eg-address').fill('revised');
+    await click('.eg-search');
+    await visible('.eg-found');
+    assert.equal(await text('.eg-rank'), '9th percentile', 'Show the server result while the reference is delayed');
+    release();
+    await visible('.eg-manual');
+    verify(await text('.eg-rank') === '61st percentile', 'Late 2025 reference must update the selected reading');
+    verify((await text('.eg-context')).includes('Nov 2026 reference'), 'Identify the fixed reference when a live percentile differs');
+    await page.unroute(pathToPeers);
+    await $('#eg-address').fill('ambiguous');
+    await $('#eg-address').press('Enter');
+    await page.waitForFunction(() => !document.querySelector('.eg-search').disabled);
+    verify((await text('.eg-note')).includes('couldn’t match'), 'No choices means no invented comparison');
+    await $('#eg-address').fill('lots');
+    await click('.eg-search');
+    await $('.eg-matches button').last().click();
+    await click('.eg-help');
+    await visible('#contact-form');
+    verify((await $('#message').inputValue()).includes('100 Test St · APN 0001/003'),
+      'The selected reporting ID must reach the quote');
+    const unavailableLookup = url => url.pathname === '/benchmarking.js';
+    await page.route(unavailableLookup, route => route.abort());
+    await visit(guide + '?manual-only');
+    assert.equal(await page.evaluate(() => typeof window.cohiComparison), 'undefined');
+    await visible('.eg-controls').catch(() => problems.push('Manual EUI remains usable without the address script'));
+    if (await $('.eg-controls').isVisible()) {
+      await click('.eg-compare');
+      await $('.eg-value').fill('1');
+      verify(await text('.eg-rank') === 'Below 1st percentile', 'Manual EUI works with an unavailable lookup');
+    }
+    for (const file of [sf, ab]) {
+      await visit(file + '?no-form-script#benchmarking-contact');
+      verify(await $('#quote-by-email a[href="mailto:contact@cohi.energy"]').isVisible(),
+        file + ' quote link provides email when the form script fails');
+    }
+    await page.unroute(unavailableLookup);
+    assert.deepEqual(problems, [], 'Quote and comparison regression checks');
+
+    const plain = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 660 } });
+    await plain.route('**/*', route => route.request().url().startsWith(origin) ? route.continue() : route.abort());
+    for (const file of [sf, ab, guide]) {
+      await plain.goto(origin + '/' + file);
+      assert.ok(await plain.locator('h1').isVisible());
+      assert.ok(await plain.locator('.footer-mail').isVisible());
+      assert.ok(await plain.locator(file === sf ? '.sf-faqs' : file === ab ? '.sf-ab-rules' : '.eg-figure').isVisible());
+      if (file === guide) assert.equal(await plain.locator('.eg-rank').innerText(), '61st percentile');
+      else assert.ok(await plain.locator('#quote-by-email').isVisible());
+    }
+    await plain.close();
+    await page.clock.setFixedTime(new Date('2027-01-01T07:59:59Z'));
+    await visit(sf);
+    assert.ok(await $('.sf-greeting').isVisible());
+    await page.clock.setFixedTime(new Date('2027-01-01T08:00:00Z'));
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
+    assert.equal(await $('.sf-greeting').isVisible(), false);
+    await visit(ab);
+    assert.equal(await $('.sf-greeting').isVisible(), false);
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.goto(`${origin}/benchmarking-brochure.html`);
+    assert.equal(await page.locator('.brochure-page').count(), 1, 'Brochure contains one print page');
+    assert.equal(await page.locator('.brochure-contact a').getAttribute('href'), 'https://cohi.energy/benchmarking#benchmarking-contact', 'Brochure inquiries reach the dedicated form');
+    const brochureHeading = await headingStyle(page.locator('h1'));
+    assert.equal(brochureHeading.fontFamily, homeHeroStyle.fontFamily, 'Brochure uses the website heading family');
+    assert.equal(brochureHeading.fontWeight, homeHeroStyle.fontWeight, 'Brochure uses the website heading weight');
     async function checkPrograms() {
       const sf = page.getByRole('region', { name: 'San Francisco EBO', exact: true });
       const state = page.getByRole('region', { name: 'California AB 802', exact: true });
@@ -213,176 +749,6 @@ const server = createServer(fontRoot);
       assert.match(await state.textContent(), /June 1/);
       assert.match(await state.textContent(), /more than 50,000/i, 'State threshold is strictly greater than 50,000 sq ft');
     }
-    await checkPrograms();
-    for (const width of [1440, 960, 800, 390, 320]) {
-      await page.setViewportSize({ width, height: 900 });
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `No overflow at ${width}px`);
-      const toggle = page.getByRole('button', { name: 'Menu', exact: true });
-      if (await toggle.isVisible()) {
-        await toggle.click();
-        assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
-        assert.ok(await page.locator('nav [aria-current="page"]').isVisible());
-        await page.keyboard.press('Escape');
-        assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
-        assert.ok(await toggle.evaluate(el => el === document.activeElement));
-      }
-    }
-    const localLinks = await page.locator('a[href]').evaluateAll(links => links.map(link => link.href));
-    for (const href of new Set(localLinks.filter(href => href.startsWith(origin)))) {
-      const result = await page.request.get(href);
-      assert.equal(result.status(), 200, `Working local destination: ${href}`);
-    }
-    assert.ok(localLinks.some(href => href.startsWith('mailto:contact@cohi.energy')), 'Benchmarking inquiry has a contact destination');
-    // Follow the filing decision, then submit a mobile quote on each landing page.
-    for (const [file, action, source] of [
-      ['ca-benchmarking', 'Get an AB 802 benchmarking quote', 'website_contact_form_california_benchmarking'],
-      ['benchmarking', 'Get an SF benchmarking quote', 'website_contact_form_benchmarking'],
-    ]) {
-      await page.locator(`main a[href="${file}"]`).first().click();
-      await page.waitForURL(`${origin}/${file}`);
-      assert.equal(new URL(page.url()).pathname, `/${file}`);
-      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), file);
-      // Every link on the two dark bands (the letter band and the steps) must
-      // stay legible: its text against its own fill when it has one, otherwise
-      // against the band, and its keyboard focus ring against the band. On the
-      // steps band only the quote button sits on the band itself: the steps
-      // are light cards of their own.
-      assert.ok(await page.locator('.bm-why a.bm-text-link').count() >= 2, `${file}: the letter band keeps its official links`);
-      assert.equal(await page.locator('.bm-service .bm-band-cta').count(), 1, `${file}: the steps band keeps its quote button`);
-      const bandLinks = page.locator('.bm-why a, .bm-service .bm-band-cta');
-      const bandLinkCount = await bandLinks.count();
-      for (let index = 0; index < bandLinkCount; index += 1) {
-        const bandLink = bandLinks.nth(index);
-        const label = (await bandLink.textContent()).trim();
-        for (const state of ['rest', 'hover', 'focus']) {
-          if (state === 'hover') await bandLink.hover();
-          if (state === 'focus') {
-            await bandLink.focus();
-            await page.keyboard.press('Tab');
-            await page.keyboard.press('Shift+Tab');
-            assert.ok(await bandLink.evaluate(el => el.matches(':focus-visible')));
-          }
-          const contrast = await bandLink.evaluate((el, state) => {
-            // Read the colours a hover or focus settles on, not ones partway
-            // through a transition, whatever the motion setting.
-            for (const animation of el.getAnimations()) {
-              if (animation instanceof CSSTransition) animation.finish();
-            }
-            const channels = color => color.match(/[0-9.]+/g).map(Number);
-            const luminance = color => {
-              const [r, g, b] = channels(color).slice(0, 3).map(channel => {
-                const v = channel / 255;
-                return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-              });
-              return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-            };
-            const style = getComputedStyle(el);
-            const band = getComputedStyle(el.closest('.bm-why, .bm-service')).backgroundColor;
-            if (state === 'focus' && (style.outlineStyle === 'none' || parseFloat(style.outlineWidth) === 0)) return 0;
-            const [, , , fillAlpha = 1] = channels(style.backgroundColor);
-            const fg = luminance(state === 'focus' ? style.outlineColor : style.color);
-            const bg = luminance(state !== 'focus' && fillAlpha === 1 ? style.backgroundColor : band);
-            return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
-          }, state);
-          assert.ok(contrast >= (state === 'focus' ? 3 : 4.5), `${file}: band link "${label}" ${state} contrast ${contrast}`);
-          console.log(`PASS: ${file} band link "${label}" ${state} contrast ${contrast.toFixed(2)}:1`);
-        }
-      }
-      await page.locator('.hero').getByRole('link', { name: action }).click();
-      const form = page.locator('#contact-form');
-      await form.getByRole('textbox', { name: 'Name', exact: true }).fill('Preview');
-      await form.getByRole('textbox', { name: 'Email', exact: true }).fill('preview@example.com');
-      await form.locator('#message').fill('A building owner requesting a quote.');
-      const before = submissions.length;
-      await form.getByRole('button').click();
-      await page.waitForFunction(() => document.querySelector('#form-message').classList.contains('success'));
-      assert.equal(submissions.length, before + 1);
-      assert.equal(submissions.at(-1).source, source);
-      assert.equal(new URL(submissions.at(-1).page_url).pathname, `/${file}`);
-    }
-    // What a visitor meets before scrolling, and after one tap. The sizes are
-    // the visible page, not the screen: browser chrome takes about 120px of a
-    // 768px laptop screen and about 180px of an 812px phone.
-    const scrollSettled = () => page.evaluate(() => new Promise(resolve => {
-      let last = -1;
-      const tick = () => {
-        if (scrollY === last) { resolve(); return; }
-        last = scrollY;
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
-    }));
-    // The name in each title that must stay on one line.
-    const unbroken = { 'benchmarking': 'San Francisco', 'ca-benchmarking': 'AB 802' };
-    for (const file of ['benchmarking', 'ca-benchmarking']) {
-      for (const [width, height] of [[1366, 650], [1536, 730], [1280, 600], [375, 635], [360, 580]]) {
-        await page.setViewportSize({ width, height });
-        await open(`${origin}/${file}`);
-        const first = await page.evaluate(name => {
-          const title = document.querySelector('h1');
-          // The lines the name sits on, read through any inline markup.
-          const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
-          const range = document.createRange();
-          const start = title.textContent.indexOf(name);
-          const end = start + name.length;
-          for (let node = walker.nextNode(), seen = 0; node; seen += node.length, node = walker.nextNode()) {
-            if (start >= seen && start < seen + node.length) range.setStart(node, start - seen);
-            if (end > seen && end <= seen + node.length) range.setEnd(node, end - seen);
-          }
-          return {
-            buttonBottom: document.querySelector('.hero a[href="#benchmarking-contact"]').getBoundingClientRect().bottom,
-            title: parseFloat(getComputedStyle(title).fontSize),
-            largestSection: Math.max(...[...document.querySelectorAll('main h2')].map(el => parseFloat(getComputedStyle(el).fontSize))),
-            nameLines: start < 0 ? 0 : new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size,
-          };
-        }, unbroken[file]);
-        rule(first.buttonBottom <= height, `${file} at ${width}x${height}: the hero quote button ends at ${Math.round(first.buttonBottom)}px, below the first screen`);
-        rule(first.title > first.largestSection, `${file} at ${width}x${height}: the ${first.title}px title is no larger than a ${first.largestSection}px section heading`);
-        rule(first.nameLines === 1, `${file} at ${width}x${height}: "${unbroken[file]}" in the title sits on ${first.nameLines} lines`);
-      }
-      // One load serves the three buttons at each size. Before each tap the
-      // page is put back at the top with no fragment in the address, so no
-      // tap is measured from where the one before it left the page.
-      for (const [width, height] of [[375, 812], [375, 635]]) {
-        await page.setViewportSize({ width, height });
-        await open(`${origin}/${file}`);
-        for (const [name, selector] of [
-          ['hero quote button', '.hero a[href="#benchmarking-contact"]'],
-          ['letter band button', '.bm-why a[href="#benchmarking-contact"]'],
-          ['quote button after the steps', '#our-process a[href="#benchmarking-contact"]'],
-        ]) {
-          const start = await page.evaluate(() => {
-            history.replaceState(null, '', location.pathname + location.search);
-            scrollTo(0, 0);
-            return { scrollY, fragment: location.hash };
-          });
-          assert.deepEqual(start, { scrollY: 0, fragment: '' }, `${file} at ${width}x${height}: the ${name} is tapped from the top of the page`);
-          const button = page.locator(selector);
-          if (await button.count() !== 1) {
-            rule(false, `${file} at ${width}x${height}: found ${await button.count()} of: ${name}`);
-            continue;
-          }
-          await button.click();
-          await scrollSettled();
-          const reach = await page.evaluate(() => {
-            const field = document.querySelector('#contact-form .form-group').getBoundingClientRect();
-            return { top: field.top, bottom: field.bottom, header: document.querySelector('.site-header').getBoundingClientRect().bottom };
-          });
-          rule(
-            reach.top >= reach.header && reach.bottom <= height,
-            `${file} at ${width}x${height}: after the ${name}, the first field spans ${Math.round(reach.top)} to ${Math.round(reach.bottom)}px of a screen showing ${Math.round(reach.header)} to ${height}px`,
-          );
-        }
-      }
-    }
-    assert.deepEqual(broken, [], 'Conversion layout: the quote button on the first screen and the form one tap away');
-    await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(`${origin}/benchmarking-brochure.html`);
-    assert.equal(await page.locator('.brochure-page').count(), 1, 'Brochure contains one print page');
-    assert.equal(await page.locator('.brochure-contact a').getAttribute('href'), 'https://cohi.energy/benchmarking#benchmarking-contact', 'Brochure inquiries reach the dedicated form');
-    const brochureHeading = await headingStyle(page.locator('h1'));
-    assert.equal(brochureHeading.fontFamily, homeHeroStyle.fontFamily, 'Brochure uses the website heading family');
-    assert.equal(brochureHeading.fontWeight, homeHeroStyle.fontWeight, 'Brochure uses the website heading weight');
     await checkPrograms();
     const pdfHref = await page.getByRole('link', { name: 'Download PDF' }).getAttribute('href');
     const pdf = await page.request.get(new URL(pdfHref, page.url()).href);

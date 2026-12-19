@@ -3,60 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>California AB 802 Energy Benchmarking Services | Cohi</title>
-    <meta name="description" content="Cohi is an AB 802 benchmarking consultant for California commercial and multifamily buildings. We check eligibility, coordinate utility data and handle filing.">
+    <title>AB 802 energy benchmarking in San Francisco | Cohi</title>
+    <meta name="description" content="Cohi explains California AB 802 and San Francisco EBO requirements, condo exemptions and deadlines. Compare both rules and request a filing quote.">
     <link rel="canonical" href="https://cohi.energy/ca-benchmarking">
     <meta name="theme-color" content="#faf8f1">
+
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://cohi.energy/ca-benchmarking">
     <meta property="og:site_name" content="Cohi">
-    <meta property="og:title" content="California AB 802 Energy Benchmarking Services | Cohi">
-    <meta property="og:description" content="Cohi is an AB 802 benchmarking consultant for California commercial and multifamily buildings. We check eligibility, coordinate utility data and handle filing.">
+    <meta property="og:title" content="AB 802 energy benchmarking in San Francisco | Cohi">
+    <meta property="og:description" content="Cohi explains California AB 802 and San Francisco EBO requirements, condo exemptions and deadlines. Compare both rules and request a filing quote.">
     <meta property="og:image" content="https://cohi.energy/assets/og-image.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="California AB 802 Energy Benchmarking Services | Cohi">
-    <meta name="twitter:description" content="Cohi is an AB 802 benchmarking consultant for California commercial and multifamily buildings. We check eligibility, coordinate utility data and handle filing.">
+    <meta name="twitter:title" content="AB 802 energy benchmarking in San Francisco | Cohi">
+    <meta name="twitter:description" content="Cohi explains California AB 802 and San Francisco EBO requirements, condo exemptions and deadlines. Compare both rules and request a filing quote.">
     <meta name="twitter:image" content="https://cohi.energy/assets/og-image.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600;700&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
-    <link rel="stylesheet" href="assets/brand/brand.css">
-    <link rel="stylesheet" href="styles.css?v=101">
-    <link rel="stylesheet" href="benchmarking.css?v=25">
+
     <script>
-        // GitHub Pages serves both paths. Keep campaign parameters and the form anchor before tracking starts.
+        // Normalize legacy campaign links before tracking without losing the query or fragment.
         if (location.pathname === '/ca-benchmarking.html') {
             history.replaceState(history.state, '', '/ca-benchmarking' + location.search + location.hash);
         }
     </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600;700&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
+    <link rel="stylesheet" href="assets/brand/brand.css">
+    <link rel="stylesheet" href="styles.css?v=101">
+
     <script src="config.js" defer></script>
     <script src="posthog.js" defer></script>
     <script src="navigation.js" defer></script>
+
+    <link rel="stylesheet" href="benchmarking.css?v=30">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
       "@type": "Service",
-      "name": "California AB 802 Energy Benchmarking Services",
-      "description": "Cohi is an AB 802 benchmarking consultant for California commercial and multifamily buildings. We check eligibility, coordinate utility data and handle filing.",
+      "name": "AB 802 energy benchmarking in San Francisco",
       "url": "https://cohi.energy/ca-benchmarking",
-      "areaServed": {
-        "@type": "State",
-        "name": "California"
-      },
       "provider": {
-        "@type": "Organization",
-        "@id": "https://cohi.energy/#organization",
-        "name": "Cohi",
-        "url": "https://cohi.energy/"
+        "@id": "https://cohi.energy/#organization"
+      },
+      "areaServed": {
+        "@type": "City",
+        "name": "San Francisco"
       }
     }
     </script>
 </head>
-<body class="benchmark-page">
-    <a class="bm-skip" href="#main">Skip to content</a>
+<body>
+    <a class="sf-skip" href="#main">Skip to content</a>
     <header class="site-header">
         <div class="nav-shell">
             <a href="/" class="brand" aria-label="COHI ENERGY home" data-auth-aware-home-link>
@@ -65,12 +66,11 @@
             <nav class="site-nav" id="site-nav" aria-label="Primary">
                 <a href="/#bill-story">How it works</a>
                 <a href="/#plans">Who it's for</a>
-                <a href="ca-benchmarking" aria-current="page">Benchmarking</a>
+                <a href="#main" aria-current="page">Benchmarking</a>
                 <a href="#benchmarking-faq">FAQ</a>
                 <a href="#benchmarking-contact">Contact</a>
             </nav>
-            <a href="#benchmarking-contact" class="nav-cta"
-               data-cta-destination="contact_form" data-cta-location="sticky_nav">Get a quote</a>
+            <a href="#benchmarking-contact" class="nav-cta" data-cta-destination="contact_form" data-cta-location="sticky_nav">Get a quote</a>
             <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
                 <span class="nav-toggle-bar" aria-hidden="true"></span>
                 <span class="nav-toggle-bar" aria-hidden="true"></span>
@@ -78,203 +78,437 @@
             </button>
         </div>
     </header>
-
-    <main id="main">
-        <section class="hero bm-hero" aria-labelledby="bm-title">
-            <div class="container bm-hero-layout">
-                <div class="bm-hero-copy">
-                    <h1 class="hero-title" id="bm-title">California <span class="bm-nowrap">AB 802</span> Energy Benchmarking Services</h1>
-                    <p class="hero-copy">Cohi prepares and submits California AB 802 energy benchmarking reports for commercial and multifamily properties. We check which program applies, coordinate whole-building utility data, and handle the filing through ENERGY STAR Portfolio Manager.</p>
-                    <div class="hero-actions">
-                        <a class="btn btn-primary" href="#benchmarking-contact"
-                           data-cta-destination="contact_form" data-cta-location="benchmarking_hero">Get an AB 802 benchmarking quote</a>
-                    </div>
-                </div>
-                <figure class="bm-architecture">
-                    <div class="bm-architecture-scene" aria-hidden="true">
-                        <svg class="bm-architecture-background" viewBox="0 0 460 430" focusable="false">
-                            <circle cx="247" cy="202" r="174" fill="var(--secondary)" opacity=".34"/>
-                            <circle cx="365" cy="91" r="30" fill="var(--pastel-yellow)"/>
-                            <path d="M20 354H442M48 374H418" stroke="var(--border-strong)" stroke-width="1.5"/>
-                        </svg>
-                        <div class="plan-card-skyline bm-figure-buildings">
-                            <div class="bldg" data-shape="flat" style="--w:24px;--h:42%;--t:66%"><span class="bldg-fill"></span></div>
-                            <div class="bldg" data-shape="flat" style="--w:44px;--h:48%;--t:64%"><span class="bldg-fill"></span></div>
-                            <div class="bldg" data-shape="pointed" style="--w:22px;--h:58%;--t:62%"><span class="bldg-fill"></span></div>
-                            <div class="bldg" data-shape="flat" style="--w:58px;--h:72%;--t:54%"><span class="bldg-fill"></span></div>
-                            <div class="bldg" data-shape="pointed" style="--w:28px;--h:84%;--t:56%"><span class="bldg-fill"></span></div>
-                            <div class="bldg" data-shape="angle-right" style="--w:36px;--h:66%;--t:52%"><span class="bldg-fill"></span></div>
-                            <div class="bldg" data-shape="stepped-right" style="--w:72px;--h:92%;--t:58%"><span class="bldg-fill"></span></div>
-                        </div>
-                        <svg class="bm-architecture-report" viewBox="0 0 460 430" focusable="false">
-                            <rect x="91" y="45" width="143" height="117" rx="8" fill="var(--surface-strong)" stroke="var(--border)"/>
-                            <path d="M109 70h75M109 83h107" stroke="var(--border-strong)" stroke-width="5" stroke-linecap="round"/>
-                            <path d="M110 110h10v10h-10zM110 133h10v10h-10z" fill="var(--secondary)"/>
-                            <path d="M132 115h82M132 138h64" stroke="var(--primary)" stroke-width="4" stroke-linecap="round"/>
-                        </svg>
-                    </div>
-                    <figcaption>Buildings. Utility data. Annual reporting.<br><strong>We bring it all together.</strong></figcaption>
-                </figure>
+    <main id="main" tabindex="-1">
+    <div class="sf-top sf-body sf-state-opening">
+      <div class="sf-flow">
+        <h1>AB 802 energy benchmarking in San Francisco</h1>
+        <p class="sf-lead">California’s Assembly Bill 802 requires owners of certain large buildings to report energy use every year.</p>
+        <div class="sf-ab-definition">
+          <p>California uses <strong>gross floor area</strong>, including unheated space. San Francisco’s Existing Buildings Ordinance (EBO) counts only <strong>heated or cooled space</strong>.</p>
+          <p>When both apply, <strong>file once with <span>SF Environment</span> by <span>May 1.</span></strong></p>
+        </div>
+        <div class="sf-ab-choices">
+          <a href="#benchmarking-contact" class="sf-ab-start sf-main" data-service="current" data-cta-destination="contact_form" data-cta-location="benchmarking_hero">Get an AB 802 quote</a>
+          <a class="sf-ab-city sf-link" href="benchmarking">Check my SF filing status</a>
+        </div>
+        <div id="benchmarking-contact">
+        <p id="quote-by-email">For a quote, email <a class="sf-ref" href="mailto:contact@cohi.energy">contact@cohi.energy</a> with your building address or portfolio.</p>
+        <div class="sf-message" hidden>
+          <form id="contact-form" class="sf-form" method="POST" novalidate hidden aria-labelledby="contact-title"
+                data-contact-source="website_contact_form_california_benchmarking">
+            <div class="sf-pair"><h2 class="sf-title" id="contact-title">Where should we send your quote?</h2>
+              <button type="button" class="sf-close sf-link" aria-label="Close request"><svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18"><path d="M4 4l12 12m0-12L4 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button>
             </div>
-        </section>
-
-        <section class="bm-why bm-section" aria-labelledby="why-title">
-            <div class="bm-explainer container">
-                <div>
-                    <h2 class="process-title" id="why-title">Received a California benchmarking letter?</h2>
-                </div>
-                <div class="bm-prose">
-                    <p class="process-lead">Send us the building address and the reporting year on your letter or notice. A Cohi AB 802 benchmarking consultant can look up your Benchmarking Reference Number (BRN), review the letter and confirm which report your building needs.</p>
-                    <p class="bm-band-action"><a class="btn bm-band-cta" href="#benchmarking-contact"
-                       data-cta-destination="contact_form" data-cta-location="benchmarking_notice">Get help with your letter</a></p>
-                    <p class="process-lead">Prefer to check first? Confirm the building address, gross floor area and reporting year. Outside a <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/exempted-local-benchmarking">CEC-recognized local program</a>, the statewide report is generally due June 1 for the previous calendar year. The building must exceed 50,000 square feet and have either no residential utility accounts or at least 17 residential units, subject to exemptions. <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/building-energy-benchmarking">Check CEC eligibility</a>.</p>
-                </div>
+            <div class="sf-service">
+              <span class="sf-kind">Full annual filing</span>
+              <button class="sf-switch sf-link" type="button" aria-expanded="false">Change service</button>
+              <select class="sf-select" aria-label="Choose a service" hidden>
+                <option>AB 802 filing</option>
+                <option>Check state coverage</option>
+                <option>Portfolio quote</option>
+              </select>
             </div>
-        </section>
-
-        <section class="bm-requirements container plans" id="requirements" aria-labelledby="requirements-title">
-            <div class="bm-section-kicker">
-                <h2 class="plans-title" id="requirements-title">Which buildings file under AB 802?</h2>
+            <label class="sf-list" for="message">Building or portfolio
+              <textarea id="message" name="message" rows="2" maxlength="17000" required
+                        placeholder="Paste addresses or describe your buildings" aria-describedby="message-error" autocomplete="off"></textarea>
+              <span class="field-error" id="message-error" hidden></span>
+            </label>
+            <div class="sf-contact">
+              <label for="name">Name
+                <input id="name" name="name" placeholder="Your name" autocomplete="name" required maxlength="200" aria-describedby="name-error">
+                <span class="field-error" id="name-error" hidden></span>
+              </label>
+              <label for="email">Email
+                <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="email" required maxlength="254" aria-describedby="email-error">
+                <span class="field-error" id="email-error" hidden></span>
+              </label>
             </div>
-            <div class="plans-grid bm-programs">
-                <section class="plan-card bm-program" aria-labelledby="ab802-title">
-                    <div class="bm-program-heading">
-                        <h3 class="plan-card-title" id="ab802-title">California AB 802</h3>
-                        <p class="bm-deadline">Annual deadline<strong>June 1</strong></p>
-                    </div>
-                    <p class="plan-card-copy bm-program-intro">State reporting outside CEC-exempt local benchmarking programs.</p>
-                    <dl class="bm-facts bm-state-facts">
-                        <div><dt>Gross floor area</dt><dd><span class="bm-threshold-prefix">More than</span> 50,000<span> sq ft</span></dd></div>
-                        <div><dt>Residential units, if any</dt><dd>17+</dd></div>
-                    </dl>
-                    <p class="plan-card-copy">Applies to buildings with no residential utility accounts, or 17 or more residential units, including mixed-use buildings. Condominiums are exempt from statewide reporting; other exemptions may apply.</p>
-                    <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/building-energy-benchmarking">Read the California requirements</a>
-                </section>
-                <section class="plan-card bm-program" aria-labelledby="local-title">
-                    <h3 class="plan-card-title" id="local-title">Buildings in a local program</h3>
-                    <p class="plan-card-copy">San Francisco and other CEC-recognized jurisdictions collect their own reports. Check the address and local coverage before selecting a reporting template. For example, an SF condominium may need to file with the city even though it is exempt from the statewide program.</p>
-                    <p class="plan-card-copy"><a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/exempted-local-benchmarking">Check the CEC’s local-program exceptions</a> or see <a class="bm-text-link" href="benchmarking">San Francisco EBO filing help</a>.</p>
-                </section>
+            <details class="sf-extra">
+              <summary>Add a phone number or notes</summary>
+              <div class="sf-contact">
+                <label for="phone">Phone (optional)
+                  <input id="phone" name="phone" type="tel" maxlength="50" autocomplete="tel" aria-describedby="phone-error">
+                  <span class="field-error" id="phone-error" hidden></span>
+                </label>
+                <label>Notes (optional)<textarea class="sf-notes" rows="2" maxlength="2000"></textarea></label>
+              </div>
+            </details>
+            <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
+              <label for="reference_code">Reference code</label>
+              <input type="text" id="reference_code" name="reference_code" tabindex="-1" autocomplete="off">
             </div>
-        </section>
-
-        <section class="bm-service" id="our-process" aria-labelledby="service-title">
-            <div class="container bm-explainer">
-                <div class="bm-service-heading">
-                    <h2 class="process-title" id="service-title">How Cohi handles your AB 802 filing</h2>
-                </div>
-                <div class="bm-service-steps">
-                <ol class="bm-workflow">
-                    <li class="plan-card"><h3 class="plan-card-title">Confirm the requirement</h3><p class="plan-card-copy">Review the building&rsquo;s location, use, size and reporting history to identify the applicable program and any exemption.</p></li>
-                    <li class="plan-card"><h3 class="plan-card-title">Coordinate the data</h3><p class="plan-card-copy">Help arrange whole-building utility-data access and gather the property details needed for reporting.</p></li>
-                    <li class="plan-card"><h3 class="plan-card-title">Prepare the benchmark</h3><p class="plan-card-copy">Set up or update Portfolio Manager, check the full calendar year and resolve data alerts.</p></li>
-                    <li class="plan-card"><h3 class="plan-card-title">Submit and follow up</h3><p class="plan-card-copy">Use the CEC reporting link for the correct calendar year, send the report and follow up on its status and any questions about the data.</p></li>
-                </ol>
-                <p class="bm-band-action"><a class="btn bm-band-cta" href="#benchmarking-contact"
-                   data-cta-destination="contact_form" data-cta-location="benchmarking_process">Get an AB 802 benchmarking quote</a></p>
-                </div>
+            <div class="sf-last">
+              <button type="submit" class="sf-main sf-send" data-cta-destination="contact_form" data-cta-location="benchmarking_submit"><span>Send my request</span></button>
             </div>
-        </section>
-
-        <section class="faq container" id="benchmarking-faq" aria-labelledby="faq-title">
-            <div class="faq-layout">
-            <h2 class="faq-title" id="faq-title">California AB 802 filing questions</h2>
-            <div class="faq-list">
-                <details class="faq-item"><summary class="faq-question">Does my building report to the CEC or a local program?</summary><p class="faq-answer">Check the address against the <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/exempted-local-benchmarking">CEC list of exempted local programs</a> first. A covered building in a recognized local program follows that program’s reporting route. If the local ordinance exempts your building, check whether state reporting still applies. For a property covered by SF’s ordinance, use our <a class="bm-text-link" href="benchmarking">San Francisco EBO benchmarking service</a>. For a portfolio, we check each address separately.</p></details>
-                <details class="faq-item"><summary class="faq-question">Where do I find my CEC Benchmarking Reference Number?</summary><p class="faq-answer">The CEC’s <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/report-benchmarking-data">reporting instructions</a> link to a building-address lookup for the Benchmarking Reference Number (BRN). Include the BRN in your Portfolio Manager report using the CEC’s current filing instructions. If an address is missing or appears more than once, confirm the correct record with the CEC benchmarking helpdesk before filing. Cohi can also look the number up for you when you <a class="bm-text-link" href="#benchmarking-contact" data-cta-destination="contact_form" data-cta-location="benchmarking_faq_brn">request a quote</a>.</p></details>
-                <details class="faq-item"><summary class="faq-question">What if my multifamily building is master-metered or has mixed uses?</summary><p class="faq-answer">Count residential units even if a single master meter serves them. A building over 50,000 square feet with 17 or more residential units generally meets the residential test. Tell us which meters serve the commercial, residential and common spaces so we can check the whole-building data. <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/building-energy-benchmarking">Read the CEC eligibility FAQ</a>.</p></details>
-                <details class="faq-item"><summary class="faq-question">What if utility data is missing or the previous manager holds the account?</summary><p class="faq-answer">Share the existing Portfolio Manager property if you can. Tell us which fuels, meters or months are missing and when you requested the data. We check the authorizations needed and the CEC’s limited options for reporting without energy data or requesting an extension. <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/report-benchmarking-data">Review the CEC’s reporting and extension instructions</a>.</p></details>
-                <details class="faq-item"><summary class="faq-question">When should I hire an AB 802 benchmarking consultant?</summary><p class="faq-answer">Owners can file on their own with ENERGY STAR Portfolio Manager and the CEC’s <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/report-benchmarking-data">reporting instructions</a>. A consultant helps when a portfolio spans several jurisdictions, utility data is hard to obtain, or it is unclear whether the state or a local program applies. Cohi confirms which program applies to each address and, where the statewide program applies, prepares and submits the AB 802 report.</p></details>
-                <details class="faq-item"><summary class="faq-question">What determines my benchmarking quote?</summary><p class="faq-answer">The CEC charges no submission fee (<a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program">see the CEC program guidance</a>). Cohi’s quote covers professional work to verify the filing route, coordinate data, prepare the benchmark, submit it and follow up. We review the building count, reporting years, property uses, meter complexity and any gaps in the existing records. <a class="bm-text-link" href="#benchmarking-contact" data-cta-destination="contact_form" data-cta-location="benchmarking_faq_quote">Request a quote</a>.</p></details>
-            </div>
-            </div>
-        </section>
-
-        <section class="contact" id="benchmarking-contact" aria-labelledby="contact-title">
-            <div class="container contact-layout">
-                <div class="bm-contact-intro">
-                    <h2 class="process-title" id="contact-title">Let&rsquo;s take care of the paperwork.</h2>
-                    <p class="process-lead">To request a quote, share what you have. We reply by email.</p>
-                </div>
-
-                <!-- The form follows the lead in source order, so on a phone a
-                     quote button lands on its first field. Side by side,
-                     benchmarking.css puts the notes back under the lead. -->
-                <!-- Shared field IDs let script.js provide the same validation
-                     and confirmed submission flow as home. -->
-                <form id="contact-form" class="contact-form" method="POST" novalidate
-                      aria-labelledby="contact-title" data-contact-source="website_contact_form_california_benchmarking">
-                    <div class="form-group">
-                        <label for="name">Name<span class="required-mark" aria-hidden="true">*</span></label>
-                        <input type="text" id="name" name="name" placeholder="Your full name" autocomplete="name" maxlength="200" required aria-describedby="name-error">
-                        <p class="field-error" id="name-error" hidden></p>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="email">Email<span class="required-mark" aria-hidden="true">*</span></label>
-                        <input type="email" id="email" name="email" placeholder="name@example.com" autocomplete="email" maxlength="320" required aria-describedby="email-error">
-                        <p class="field-error" id="email-error" hidden></p>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="phone">Phone Number</label>
-                        <input type="tel" id="phone" name="phone" placeholder="(415) 555-0123" autocomplete="tel" maxlength="50" aria-describedby="phone-error">
-                        <p class="field-error" id="phone-error" hidden></p>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="message">Building or portfolio details<span class="required-mark" aria-hidden="true">*</span></label>
-                        <textarea id="message" name="message" rows="5" placeholder="Address or number of buildings, property types and reporting year." maxlength="20000" required aria-describedby="message-error quote-checklist-label quote-checklist"></textarea>
-                        <p class="field-error" id="message-error" hidden></p>
-                    </div>
-
-                    <!-- Keep the honeypot hidden inline so a stale stylesheet
-                         cannot expose it and discard a real submission. -->
-                    <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;" aria-hidden="true">
-                        <label for="reference_code">Reference code</label>
-                        <input type="text" id="reference_code" name="reference_code" tabindex="-1" autocomplete="off">
-                    </div>
-
-                    <button type="submit" class="btn btn-primary btn-block"
-                            data-cta-destination="contact_form" data-cta-location="benchmarking_submit">
-                        <span>Request my quote</span>
-                    </button>
-
-                    <div id="form-message" class="form-message" role="status" aria-live="polite"></div>
-                </form>
-
-                <div class="bm-contact-notes">
-                    <p class="bm-quote-checklist-label" id="quote-checklist-label">What to include, if you have it</p>
-                    <ul class="bm-quote-checklist" id="quote-checklist" aria-labelledby="quote-checklist-label">
-                        <li>Property address or list of buildings</li>
-                        <li>Property use, approximate floor area and residential unit count</li>
-                        <li>Reporting year, any letter or notice, and available building ID</li>
-                        <li>Existing Portfolio Manager records and known utility-data gaps</li>
-                    </ul>
-                    <div class="bm-filing-example">
-                        <h3 class="plan-card-title">How one local filing fulfilled AB 802</h3>
-                        <p class="plan-card-copy">For one San Francisco property, SF Environment approved the 2025 benchmark and confirmed that the local filing fulfilled the applicable California reporting requirement. The owner could use the city confirmation to document both obligations.</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <aside class="bm-sources container" aria-label="Official sources">
-            <p>Program guidance reviewed <time datetime="2026-12-03">December 3, 2026</time>.</p>
-            <ul>
-                <li><a href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/building-energy-benchmarking">CEC: California AB 802 requirements</a></li>
-                <li><a href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/report-benchmarking-data">CEC: reporting instructions</a></li>
-                <li><a href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/exempted-local-benchmarking">CEC: local benchmarking programs</a></li>
-                <li><a href="https://www.energystar.gov/buildings/benchmark/understand-metrics">EPA: understanding benchmarking metrics</a></li>
-                <li><a href="https://www.sfenvironment.org/existing-buildings-energy-performance-ordinance">SF Environment: building ordinance</a></li>
-            </ul>
-        </aside>
+            <div id="form-message" class="form-message" role="status" aria-live="polite"></div>
+          </form>
+        </div>
+        </div>
+        <p class="sf-attribution">Cohi is listed in <a class="sf-ref" href="https://www.sfenvironment.org/help-benchmarking#:~:text=Cohi%20Energy" target="_blank" rel="noopener noreferrer">SF Environment’s consultant directory</a>.</p>
+      </div>
+      <section class="sf-ab-rules" aria-label="State and city benchmarking rules">
+        <table role="table" aria-label="California AB 802 and San Francisco EBO requirements for a single building">
+          <thead role="rowgroup">
+            <tr role="row">
+              <td class="sf-ab-corner" role="cell"></td>
+              <th id="cohi-ab-ca" scope="col" role="columnheader">
+                <svg viewBox="0 0 100 62" aria-hidden="true">
+                  <circle cx="46" cy="32" r="26" fill="var(--sf-lightmint)"/>
+                  <circle cx="65" cy="18" r="12" fill="var(--sf-yellow)"/>
+                  <path d="M31 5h24v16l22 21-2 4 1 3-4 5H59l-2-5-6-3-2-4-6-3-3-6-4-2 1-6-4-6-4-2 3-6z" fill="var(--sf-teal)"/>
+                  <path d="M36 27q17-8 29 8M53 6v15l20 20" fill="none" stroke="var(--sf-pine)" stroke-width="1.4" stroke-linecap="round" opacity=".45"/>
+                  <path d="M12 44h18m-12 5h20m40-17h10" stroke="var(--sf-mint)" stroke-linecap="round" stroke-width="2"/>
+                  <path d="M39 34C36 30 30 25 30 18a9 9 0 1 1 18 0c0 7-6 12-9 16Z" fill="var(--sf-orange)" stroke="var(--sf-sheet)" stroke-width="1.7"/>
+                  <circle cx="39" cy="18" r="3.5" fill="var(--sf-sheet)"/>
+                </svg>
+                <span>California</span><small>AB 802</small>
+              </th>
+              <th id="cohi-ab-sf" scope="col" role="columnheader">
+                <svg viewBox="0 0 100 62" aria-hidden="true">
+                  <circle cx="51" cy="31" r="27" fill="var(--sf-lightmint)"/>
+                  <circle cx="61" cy="20" r="11" fill="var(--sf-yellow)"/>
+                  <path d="M7 46c8-10 13-15 22-15 10 0 17 14 30 10s21-11 34 5Z" fill="var(--sf-mint)"/>
+                  <path d="M8 46h84m-78 5h69m-59 5h23m7 0h20" stroke="var(--sf-teal)" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M5 33Q20 31 27 10q22 38 44 2 8 16 24 19M13 31v6m7-11v11m15-16v16m7-10v10m7-8v8m7-10v10m7-14v14m15-15v15m8-9v9" stroke="var(--sf-copper)" stroke-width="1.6" fill="none"/>
+                  <path d="M27 45V8m44 37V10" stroke="var(--sf-orange)" stroke-width="6" stroke-linecap="round"/>
+                  <path d="M26 12h2m-2 7h2m-2 7h2m42-12h2m-2 7h2m-2 7h2" stroke="var(--sf-sheet)" stroke-width="4"/>
+                  <path d="M5 37h90" stroke="var(--sf-pine)" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+                <span>San Francisco</span><small>EBO</small>
+              </th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr role="row"><th scope="row" id="cohi-ar-area" role="rowheader">Area counted</th>
+              <td headers="cohi-ar-area cohi-ab-ca" role="cell">Gross floor area</td>
+              <td headers="cohi-ar-area cohi-ab-sf" role="cell">Heated or cooled space</td>
+            </tr>
+            <tr role="row"><th scope="row" id="cohi-ar-multi" role="rowheader">Multifamily</th>
+              <td headers="cohi-ar-multi cohi-ab-ca" role="cell">Over <b>50,000 sq ft</b> and <b>17+</b> units</td>
+              <td headers="cohi-ar-multi cohi-ab-sf" role="cell">At least <b>50,000 sq ft</b></td>
+            </tr>
+            <tr role="row"><th scope="row" id="cohi-ar-non" role="rowheader">Nonresidential</th>
+              <td headers="cohi-ar-non cohi-ab-ca" role="cell">Over <b>50,000 sq ft</b></td>
+              <td headers="cohi-ar-non cohi-ab-sf" role="cell">At least <b>10,000 sq ft</b></td>
+            </tr>
+            <tr role="row"><th scope="row" id="cohi-ar-condo" role="rowheader">Condos</th>
+              <td headers="cohi-ar-condo cohi-ab-ca" role="cell">Qualifying condos are exempt</td>
+              <td headers="cohi-ar-condo cohi-ab-sf" role="cell">Multifamily size rule applies</td>
+            </tr>
+            <tr role="row"><th scope="row" id="cohi-ar-due" role="rowheader">Annual deadline</th>
+              <td headers="cohi-ar-due cohi-ab-ca" role="cell"><b>June 1</b></td>
+              <td headers="cohi-ar-due cohi-ab-sf" role="cell"><b>May 1</b></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Exemptions may apply. See the <a class="sf-ref" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/building-energy-benchmarking" target="_blank" rel="noopener noreferrer">state rules</a> and <a class="sf-ref" href="https://www.sfenvironment.org/san-franciscos-existing-buildings-ordinance" target="_blank" rel="noopener noreferrer">city rules</a>.</p>
+      </section>
+    </div>
+    <section class="sf-ab-example" aria-labelledby="sf-ab-example-title">
+      <div class="sf-ab-cases">
+        <h2 id="sf-ab-example-title">What changes if the units are condos?</h2>
+        <p>Take two San Francisco buildings, each with 60,000 square feet of heated space.</p>
+        <h3>24 rental apartments</h3>
+        <p>The building exceeds both size thresholds and has at least 17 units. Both laws generally apply. One report accepted by SF Environment covers both.</p>
+        <h3>24 condos</h3>
+        <p>This building qualifies for California’s condo exemption. The HOA still files with San Francisco because the building meets the city’s size threshold.</p>
+      </div>
+      <div class="sf-visual">
+        <div class="sf-scene" aria-label="San Francisco skyline and energy report" role="img"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 15 460 380">
+  <defs>
+    <linearGradient id="sf-glass" x2="0" y2="100%">
+      <stop stop-color="var(--primary)"/>
+      <stop offset="1" stop-color="var(--primary-hover)"/>
+    </linearGradient>
+  </defs>
+  <circle cx="247" cy="202" r="174" fill="var(--secondary)" opacity=".34"/>
+  <circle cx="365" cy="91" r="30" fill="var(--pastel-yellow)"/>
+  <rect x="70" y="237.66" width="24" height="116.34" fill="var(--primary-pressed)"/>
+  <rect x="100" y="221.04" width="44" height="132.96" fill="var(--primary-pressed)"/>
+  <path d="M150 354L150 228.69L161 193.34L172 228.69L172 354L150 354Z" fill="var(--primary-pressed)"/>
+  <rect x="178" y="154.56" width="58" height="199.44" fill="var(--primary-pressed)"/>
+  <path d="M242 354L242 172.51L256 121.32L270 172.51L270 354L242 354Z" fill="var(--primary-pressed)"/>
+  <path d="M276 354L276 193.12L312 171.18L312 354L276 354Z" fill="var(--primary-pressed)"/>
+  <path d="M318 354L318 155.22L345.36 155.22L345.36 99.16L390 99.16L390 354L318 354Z" fill="var(--primary-pressed)"/>
+  <rect x="70" y="277.22" width="24" height="76.78" fill="url(#sf-glass)"/>
+  <rect x="100" y="268.91" width="44" height="85.09" fill="url(#sf-glass)"/>
+  <rect x="150" y="254.39" width="22" height="99.61" fill="url(#sf-glass)"/>
+  <rect x="178" y="246.3" width="58" height="107.7" fill="url(#sf-glass)"/>
+  <rect x="242" y="223.7" width="28" height="130.3" fill="url(#sf-glass)"/>
+  <rect x="276" y="258.93" width="36" height="95.07" fill="url(#sf-glass)"/>
+  <rect x="318" y="206.19" width="72" height="147.81" fill="url(#sf-glass)"/>
+  <rect x="70" y="277.22" width="24" height="1" fill="var(--secondary)"/>
+  <rect x="100" y="268.91" width="44" height="1" fill="var(--secondary)"/>
+  <rect x="150" y="254.39" width="22" height="1" fill="var(--secondary)"/>
+  <rect x="178" y="246.3" width="58" height="1" fill="var(--secondary)"/>
+  <rect x="242" y="223.7" width="28" height="1" fill="var(--secondary)"/>
+  <rect x="276" y="258.93" width="36" height="1" fill="var(--secondary)"/>
+  <rect x="318" y="206.19" width="72" height="1" fill="var(--secondary)"/>
+  <rect x="78" y="250" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="108" y="233" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="131" y="246" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="188" y="180" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="220" y="180" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="204" y="202" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="188" y="224" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="251" y="192" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="286" y="208" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="299" y="232" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="355" y="118" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="374" y="118" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="364" y="142" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="355" y="166" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+  <rect x="374" y="186" width="6" height="7" rx="1" fill="var(--pastel-yellow)"/>
+<g class="sf-winter">
+  <path d="M70 236.16L94 236.16M100 219.54L144 219.54M150 227.19L161 191.84L172 227.19M242 171.01L256 119.82L270 171.01M276 191.62L312 169.68M318 153.72L345.36 153.72M345.36 97.66L390 97.66" fill="none" stroke="var(--illustration-outline,var(--secondary))" stroke-width="7.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M70 236.16L94 236.16M100 219.54L144 219.54M150 227.19L161 191.84L172 227.19M242 171.01L256 119.82L270 171.01M276 191.62L312 169.68M318 153.72L345.36 153.72M345.36 97.66L390 97.66" fill="none" stroke="var(--surface-strong)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M256 119.5C285.33 141.17 315.13 133.83 345.4 97.5" fill="none" stroke="var(--primary-pressed)" stroke-width="1.2"/>
+  <rect x="267.15" y="126.89" width="2.4" height="2.6" fill="var(--primary-pressed)"/>
+  <circle cx="268.35" cy="132.29" r="3.6" class="sf-bulb" fill="var(--accent)"/>
+  <rect x="283.1" y="131.39" width="2.4" height="2.6" fill="var(--primary-pressed)"/>
+  <circle cx="284.3" cy="136.79" r="3.6" class="sf-bulb" fill="var(--pastel-yellow)"/>
+  <rect x="299.15" y="130.25" width="2.4" height="2.6" fill="var(--primary-pressed)"/>
+  <circle cx="300.35" cy="135.65" r="3.6" class="sf-bulb" fill="var(--primary)"/>
+  <rect x="315.29" y="123.47" width="2.4" height="2.6" fill="var(--primary-pressed)"/>
+  <circle cx="316.49" cy="128.87" r="3.6" class="sf-bulb" fill="var(--accent)"/>
+  <rect x="331.52" y="111.05" width="2.4" height="2.6" fill="var(--primary-pressed)"/>
+  <circle cx="332.72" cy="116.45" r="3.6" class="sf-bulb" fill="var(--pastel-yellow)"/>
+</g>
+  <path d="M20 354L442 354" fill="none" stroke="var(--border-strong)" stroke-width="1.5"/>
+  <rect x="91" y="45" width="143" height="117" rx="8" fill="var(--surface-strong)"/>
+  <rect x="91" y="45" width="143" height="117" rx="8" fill="none" stroke="var(--border)" stroke-width="1"/>
+  <path d="M109 70L184 70M109 83L216 83" fill="none" stroke="var(--border-strong)" stroke-width="5" stroke-linecap="round"/>
+  <path d="M110 110L120 110L120 120L110 120L110 110ZM110 133L120 133L120 143L110 143L110 133Z" fill="var(--secondary)"/>
+  <path d="M132 115L214 115M132 138L196 138" fill="none" stroke="var(--primary)" stroke-width="4" stroke-linecap="round"/>
+<g class="sf-snow sf-winter">
+  <circle cx="118" cy="190" r="2.6" fill="var(--surface-strong)"/>
+  <circle cx="150" cy="168" r="2" fill="var(--surface-strong)"/>
+  <circle cx="92" cy="205" r="1.8" fill="var(--surface-strong)"/>
+  <circle cx="138" cy="215" r="2.2" fill="var(--surface-strong)"/>
+  <circle cx="250" cy="70" r="2.4" fill="var(--surface-strong)"/>
+  <circle cx="285" cy="52" r="1.8" fill="var(--surface-strong)"/>
+  <circle cx="305" cy="92" r="2.6" fill="var(--surface-strong)"/>
+  <circle cx="232" cy="96" r="1.8" fill="var(--surface-strong)"/>
+  <circle cx="330" cy="66" r="2.2" fill="var(--surface-strong)"/>
+  <circle cx="270" cy="152" r="2" fill="var(--surface-strong)"/>
+  <circle cx="398" cy="150" r="2.4" fill="var(--surface-strong)"/>
+  <circle cx="408" cy="205" r="1.8" fill="var(--surface-strong)"/>
+  <circle cx="402" cy="262" r="2.6" fill="var(--surface-strong)"/>
+  <circle cx="396" cy="312" r="2" fill="var(--surface-strong)"/>
+  <circle cx="86" cy="300" r="2.2" fill="var(--surface-strong)"/>
+  <circle cx="84" cy="150" r="2" fill="var(--surface-strong)"/>
+  <circle cx="112" cy="250" r="1.6" fill="var(--surface-strong)"/>
+  <circle cx="160" cy="240" r="1.6" fill="var(--surface-strong)"/>
+  <circle cx="205" cy="262" r="2" fill="var(--surface-strong)"/>
+  <circle cx="332" cy="250" r="2" fill="var(--surface-strong)"/>
+  <circle cx="296" cy="300" r="1.8" fill="var(--surface-strong)"/>
+  <circle cx="368" cy="230" r="1.6" fill="var(--surface-strong)"/>
+  <circle cx="352" cy="300" r="2.2" fill="var(--surface-strong)"/>
+  <circle cx="46" cy="120" r="2.2" fill="var(--secondary)"/>
+  <circle cx="30" cy="190" r="1.8" fill="var(--secondary)"/>
+  <circle cx="58" cy="78" r="1.8" fill="var(--secondary)"/>
+  <circle cx="436" cy="120" r="2.2" fill="var(--secondary)"/>
+  <circle cx="428" cy="60" r="1.8" fill="var(--secondary)"/>
+  <circle cx="440" cy="250" r="1.8" fill="var(--secondary)"/>
+</g>
+</svg></div>
+<div class="sf-winter">
+        <div class="sf-greeting"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 0C12.9 6.9 17.1 11.1 24 12C17.1 12.9 12.9 17.1 12 24C11.1 17.1 6.9 12.9 0 12C6.9 11.1 11.1 6.9 12 0Z" fill="var(--accent)"/></svg> Happy holidays! <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 0C12.9 6.9 17.1 11.1 24 12C17.1 12.9 12.9 17.1 12 24C11.1 17.1 6.9 12.9 0 12C6.9 11.1 11.1 6.9 12 0Z" fill="var(--accent)"/></svg></div>
+        <p>Warm wishes from all of us at Cohi.</p>
+</div>
+      </div>
+    </section>
+    <section id="cohi-steps" aria-labelledby="filing-steps-title">
+      <div class="sfw-shell sfw-unified">
+        <div class="sfw-content">
+          <div class="sfw-intro"><h2 class="sfw-title" id="filing-steps-title">We handle your filing from start to finish.</h2></div>
+          <div class="sfw-process"><ol aria-label="How Cohi handles the annual filing">
+      <li>
+        <figure>
+          <svg viewBox="0 0 160 124" aria-hidden="true">
+            <circle cx="79" cy="65" r="52" fill="var(--mist)"/>
+            <circle cx="110" cy="31" r="17" fill="var(--pastel-yellow)"/>
+            <path d="M18 105V65h23v40m3 0V38h23v67m5 0V33l7-21 8 21v72m5 0V54l17-10v61m5 0V72h21v33" fill="var(--illustration-building,var(--primary))"/>
+            <path d="M38 105V43h28v62m23 0V61h19v44" fill="var(--illustration-stucco,var(--surface))"/>
+            <path d="M34 43h36v-7H34zM38 87h28v18H38z" fill="var(--illustration-apricot,var(--accent))"/>
+            <path d="M43 50h6v7h-6zm12 0h6v7h-6zM43 63h6v7h-6zm12 0h6v7h-6zM43 76h6v6h-6zm12 0h6v6h-6zM49 92h7v13h-7z" fill="var(--illustration-ink,var(--text))"/>
+            <path d="M23 71h5v6h-5zm8 10h5v6h-5zm45-42h6v7h-6zm0 12h6v7h-6z" fill="var(--pastel-yellow)"/>
+            <rect x="82" y="58" width="54" height="48" rx="5" fill="var(--illustration-paper,var(--surface-strong))" stroke="var(--secondary)" stroke-width="1.3"/>
+            <path d="M10 106h139" stroke="var(--ground)" stroke-width="1.4"/>
+            <path d="M90 67h35m-35 8h38m-38 8h31m-31 8h25" stroke="var(--illustration-rule,var(--secondary))" stroke-width="2.5" stroke-linecap="round"/>
+            <g class="sfw-record-lens">
+              <path d="m122 94 14 14" stroke="var(--illustration-ink,var(--text))" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="111" cy="83" r="16" fill="var(--illustration-lens,var(--success-surface))" stroke="var(--illustration-ink,var(--text))" stroke-width="4"/>
+              <path d="M103 79h16m-16 8h11" fill="none" stroke="var(--primary-hover)" stroke-width="3.6" stroke-linecap="round"/>
+              <path d="M102 75q4-5 10-4" stroke="var(--surface-strong)" stroke-width="2" fill="none" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </figure>
+        <div><h3>We check what’s due</h3><p>We check your building’s size, use and ownership against the city and state rules.</p></div>
+      </li>
+      <li>
+        <figure>
+          <svg viewBox="0 0 160 124" aria-hidden="true">
+            <circle cx="80" cy="65" r="52" fill="var(--mist)"/>
+            <path d="M21 104v-6q0-10 10-10h15M15 70h22M87 51h36q14 0 14 14v36" fill="none" stroke="var(--illustration-cable,var(--secondary))" stroke-width="5"/>
+            <path d="M18 64v12m108-25v14" stroke="var(--pastel-yellow)" stroke-width="4" stroke-linecap="round"/>
+            <rect x="27" y="27" width="77" height="79" rx="10" fill="var(--illustration-meter,var(--primary))"/>
+            <rect x="34" y="20" width="66" height="83" rx="8" fill="var(--illustration-stucco,var(--surface))" stroke="var(--secondary)"/>
+            <circle cx="67" cy="54" r="25" fill="var(--illustration-ink,var(--text))"/>
+            <path d="M49 56a18 18 0 0 1 36 0" stroke="var(--illustration-dial,var(--secondary))" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="m67 55 8-12" stroke="var(--illustration-apricot,var(--accent))" stroke-width="3" stroke-linecap="round"/><circle cx="67" cy="55" r="4" fill="var(--pastel-yellow)"/>
+            <path d="M54 67h26" stroke="var(--illustration-stucco,var(--surface))" stroke-width="3" stroke-dasharray="3 3"/>
+            <rect x="45" y="85" width="40" height="7" rx="2" fill="var(--secondary)"/>
+            <rect x="85" y="61" width="50" height="45" rx="5" fill="var(--illustration-paper,var(--surface-strong))" stroke="var(--secondary)"/>
+            <path d="M85 66q0-5 5-5h40q5 0 5 5v6H85z" fill="var(--illustration-apricot,var(--accent))"/>
+            <path d="M95 80h31m-31 8h31m-31 8h31" stroke="var(--illustration-building,var(--primary))" stroke-width="4" stroke-dasharray="5 3"/>
+            <path d="m123 12-13 20h10l-4 12 15-19h-10z" fill="var(--pastel-yellow)"/>
+            <path d="M10 106h139" stroke="var(--ground)" stroke-width="1.4"/>
+          </svg>
+        </figure>
+        <div><h3>We gather the data</h3><p>With your permission, we get a year of utility records and check for gaps.</p></div>
+      </li>
+      <li>
+        <figure>
+          <svg viewBox="0 0 160 124" aria-hidden="true">
+            <circle cx="80" cy="65" r="52" fill="var(--mist)"/>
+            <rect x="26" y="36" width="72" height="70" rx="5" fill="var(--illustration-apricot,var(--accent))"/>
+            <path d="M38 104V22q0-6 6-6h49l18 18v70z" fill="var(--illustration-paper,var(--surface-strong))" stroke="var(--secondary)" stroke-width="1.1"/>
+            <path d="M93 16v18h18" fill="var(--illustration-fold,var(--secondary))"/>
+            <path d="M49 31h28m-28 9h43" stroke="var(--illustration-ink,var(--text))" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M49 72V59h8v13zm13 0V47h8v25zm13 0V55h8v17z" fill="var(--primary)"/>
+            <path d="M49 82h34m-34 9h28" stroke="var(--illustration-baseline,var(--secondary))" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M89 51h50v13H89z" fill="var(--illustration-ink,var(--text))"/>
+            <path d="M94 58h40v51l-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4Z" fill="var(--pastel-yellow)" stroke="var(--illustration-receipt-edge,var(--warning))" stroke-width=".7"/>
+            <path d="M103 67h22m-22 7h15m-15 7h22" stroke="var(--illustration-receipt-ink,var(--warning-text))" stroke-width="2.5" stroke-linecap="round"/>
+            <path class="sfw-receipt-code" d="M102 89h2v10h-2zm4 0h4v10h-4zm6 0h1.5v10H112zm4 0h3v10h-3zm5 0h1.5v10H121zm3.5 0h2v10h-2z" fill="var(--primary-pressed)"/>
+            <path d="M10 106h81m45 0h13" stroke="var(--ground)" stroke-width="1.4"/>
+          </svg>
+        </figure>
+        <div><h3>We file your report</h3><p>When both rules apply, we file once with SF Environment and send you the receipt.</p></div>
+      </li>
+      <li>
+        <figure>
+          <svg viewBox="0 0 160 124" aria-hidden="true">
+            <circle cx="80" cy="65" r="52" fill="var(--mist)"/>
+            <path d="M19 57 68 22l55 35v48H19z" fill="var(--primary)"/>
+            <rect x="33" y="14" width="78" height="82" rx="6" fill="var(--illustration-paper,var(--surface-strong))" stroke="var(--secondary)" stroke-width="1.2"/>
+            <path d="M45 29h28m-28 10h53m-53 9h42" stroke="var(--illustration-letter-ink,var(--primary-hover))" stroke-width="4" stroke-linecap="round"/>
+            <path d="M19 56 71 84l52-28v43q0 7-7 7H26q-7 0-7-7z" fill="var(--illustration-envelope-back,var(--secondary))"/>
+            <path d="m21 104 48-34q3-2 6 0l46 34q-2 2-8 2H28q-5 0-7-2Z" fill="var(--illustration-envelope-front,var(--primary))"/>
+            <circle cx="111" cy="77" r="30" fill="var(--primary-pressed)"/>
+            <circle cx="111" cy="77" r="26.5" fill="var(--pastel-yellow)"/>
+            <path class="sfw-approval-check" d="m97 78 10 9 18-21" stroke="var(--primary-pressed)" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M129 9q1 11 12 12-11 1-12 12-1-11-12-12 11-1 12-12ZM22 21q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8Z" fill="var(--illustration-apricot,var(--accent))"/>
+            <path d="M139 34q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8Z" fill="var(--pastel-yellow)"/>
+            <path d="M10 106h139" stroke="var(--ground)" stroke-width="1.4"/>
+          </svg>
+        </figure>
+        <div><h3>We follow through to approval</h3><p>We handle corrections and send you the approval notice as soon as it arrives.</p></div>
+      </li>
+    </ol></div>
+          <div class="sfw-action"><a href="#benchmarking-contact" class="sfw-quote" data-service="0" data-cta-destination="contact_form" data-cta-location="benchmarking_process">Get an AB 802 quote</a></div>
+        </div>
+      </div>
+    </section>
+    <section class="sf-managed" aria-labelledby="sf-company-heading">
+      <h2 id="sf-company-heading">We’ve benchmarked buildings managed by</h2>
+      <ul aria-label="Property management organizations">
+        <li><span>FirstService</span> <span>Residential</span></li>
+        <li><span>Action Property</span> <span>Management</span></li>
+        <li><span>Associa</span> <span>Northern California</span></li>
+        <li><span>Powerstone Property</span> <span>Management</span></li>
+        <li><span>Structure</span> <span>Properties</span></li>
+        <li><span>Anvil Property</span> <span>Management</span></li>
+      </ul>
+    </section>
+    <section class="sf-proof" aria-label="Local experience">
+      <h2>From one building to an entire portfolio</h2>
+      <div class="sf-examples">
+        <article>
+          <svg viewBox="0 0 104 94" aria-hidden="true">
+            <circle cx="52" cy="47" r="43" fill="var(--sf-lightmint)"/>
+            <g transform="rotate(-12 35 50)">
+              <path d="M12 14h43v64l-6-4-6 4-6-4-6 4-6-4-6 4-7-4z" fill="var(--sf-yellow)" stroke="var(--sf-rule)"/>
+              <path d="M20 25h25m-25 8h17m-17 8h21" stroke="var(--sf-pine)" stroke-width="2.7" stroke-linecap="round"/>
+            </g>
+            <rect x="40" y="25" width="46" height="56" rx="4" fill="var(--sf-sheet)" stroke="var(--sf-rule)" stroke-width="1.4"/>
+            <path d="M48 36h25m-25 7h30m-30 7h15" stroke="var(--sf-mint)" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="77" cy="68" r="16" fill="var(--sf-teal)"/>
+            <path d="m69 68 6 5 10-11" fill="none" stroke="var(--sf-sheet)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div><h3>For HOA boards</h3>
+            <p>Keep a clear record for your board. We send the filing receipt first, then the city’s approval notice as soon as it arrives.</p>
+          </div>
+        </article>
+        <article>
+          <svg viewBox="0 0 104 94" aria-hidden="true">
+            <circle cx="52" cy="47" r="43" fill="var(--sf-lightmint)"/>
+            <circle cx="75" cy="24" r="14" fill="var(--sf-yellow)"/>
+            <path d="M9 82V36h25v46M65 82V45l14-13 14 13v37" fill="var(--sf-teal)"/>
+            <path d="M35 82V19h30v63" fill="var(--sf-sheet)"/>
+            <path d="M32 15h36v7H32zM6 34h30v6H6zm29 33h30v15H35zm30-17h28v5H65z" fill="var(--sf-orange)"/>
+            <path d="M41 28h6v7h-6zm12 0h6v7h-6zM41 41h6v7h-6zm12 0h6v7h-6zM41 54h6v7h-6zm12 0h6v7h-6zM46 72h8v10h-8z" fill="var(--sf-pine)"/>
+            <path d="M15 47h5v8h-5zm10 0h5v8h-5zM15 60h5v8h-5zm10 0h5v8h-5zM71 60h5v8h-5zm10 0h5v8h-5z" fill="var(--sf-sheet)"/>
+            <path d="M3 82h98" stroke="var(--sf-rule)" stroke-width="2"/>
+          </svg>
+          <div><h3>For property managers</h3>
+            <p>Send us your building list. We’ll check what’s due at each address and quote the work together.</p>
+            <a href="#benchmarking-contact" class="sf-portfolio sf-link" data-service="portfolio" data-cta-destination="contact_form" data-cta-location="benchmarking_portfolio">Request a portfolio quote</a>
+          </div>
+        </article>
+      </div>
+      <a href="energy-benchmarking" class="sf-comparison sf-link">How does your building’s energy use compare?</a>
+    </section>
+    <section class="sf-faqs" id="benchmarking-faq" aria-label="Frequently asked questions">
+      <h2>FAQs</h2>
+      <div class="sf-questions">
+      <details>
+        <summary>What if all our apartments share one meter?</summary>
+        <p class="sf-state-rules">For AB 802, California counts each residential unit separately, even if the whole building shares one meter. A 24-unit apartment building still counts as 24 units. <a class="sf-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/building-energy-benchmarking" target="_blank" rel="noopener noreferrer">Check California’s requirements</a></p>
+      </details>
+      <details>
+        <summary>I just took over management. Do I need the previous manager’s files?</summary>
+        <p>No. Start with the building address and we’ll work with you to gather what we need.</p>
+      </details>
+      <details id="sf-pricing">
+        <summary>How much does AB 802 benchmarking cost?</summary>
+        <p class="sf-cost">Our quote depends on the buildings, how they’re used, the years you need to file and any gaps in the utility records. <a href="#benchmarking-contact" class="sf-link" data-service="current" data-cta-destination="contact_form" data-cta-location="benchmarking_faq">Request a quote</a></p>
+      </details>
+      <details>
+        <summary>Why does my SF Environment notice show a different address?</summary>
+        <p>A building can have several entrances. Send us the address you use and the assessor’s parcel number (APN) from the notice. We’ll match them to the city record.</p>
+      </details>
+      <details>
+        <summary>Does the city filing cover AB 802?</summary>
+        <p>When both rules apply, reporting to San Francisco meets the state’s benchmarking requirement. Some condos are exempt from state reporting and still need to file with the city.</p>
+        <p class="sf-state-example">For one property we worked on, SF Environment approved the 2025 report and confirmed that the same filing met the state requirement.</p>
+        <p><a class="sf-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/exempted-local-benchmarking" target="_blank" rel="noopener noreferrer">State list of local programs</a></p>
+      </details>
+      <details>
+        <summary>How will I know my filing is complete?</summary>
+        <p>The receipt shows when we submitted your report. We’ll handle any corrections and send the approval notice when SF Environment accepts the filing.</p>
+      </details>
+      <details>
+        <summary>What if we’ve filed but the city still shows a violation?</summary>
+        <p>We can review the reporting year, the receipt and the city’s record. If the city needs a correction, we’ll help resolve it and follow up with SF Environment.</p>
+      </details>
+      </div>
+    </section>
+    <div class="sf-outro">
+      <h2>Let us take care of your benchmarking.</h2>
+      <div>
+        <a href="#benchmarking-contact" class="sf-main" data-service="current" data-cta-destination="contact_form" data-cta-location="benchmarking_close">Request a quote</a>
+        <a class="sf-email" href="mailto:contact@cohi.energy">contact@cohi.energy</a>
+      </div>
+    </div>
     </main>
-
     <footer class="site-footer">
         <div class="container footer-layout">
             <div class="footer-brand-group">
-                <p class="footer-brand"><img src="assets/brand/brand-lockup-light.svg" alt="COHI ENERGY" class="brand-lockup-img"></p>
+                <p class="footer-brand">
+                    <img src="assets/brand/brand-lockup-light.svg" alt="COHI ENERGY" class="brand-lockup-img">
+                </p>
             </div>
             <div class="footer-contact" aria-label="Contact details">
                 <a class="footer-mail" href="mailto:contact@cohi.energy">contact@cohi.energy</a>
@@ -283,5 +517,6 @@
         </div>
     </footer>
     <script src="script.js?v=17" defer></script>
+    <script src="benchmarking.js?v=3" defer></script>
 </body>
 </html>

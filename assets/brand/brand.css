@@ -23,6 +23,32 @@
   /* Borders */
   --border: #d8d6be;
   --border-strong: #c4c3ab;
+  --field-border: #98b2a7;
+
+  /* Illustration palette */
+  --illustration-light-mint: #d1e9df;
+  --illustration-mint: #65ad98;
+  --illustration-halo: #deeee5;
+  --illustration-amber: #f2b780;
+  --illustration-copper: #b96d47;
+  --illustration-outline: #c9d6d0;
+  --illustration-building: #127e70;
+  --illustration-stucco: #fdf6df;
+  --illustration-apricot: #ff9251;
+  --illustration-ink: #14352e;
+  --illustration-paper: #fffdf3;
+  --illustration-rule: #79a89e;
+  --illustration-lens: #d4eee6;
+  --illustration-cable: #67b8a3;
+  --illustration-meter: #0c7869;
+  --illustration-dial: #8cd6bb;
+  --illustration-fold: #b6d7cc;
+  --illustration-baseline: #a0bfb3;
+  --illustration-receipt-edge: #ddb64e;
+  --illustration-receipt-ink: #896130;
+  --illustration-letter-ink: #317e6c;
+  --illustration-envelope-back: #6fbcaa;
+  --illustration-envelope-front: #118674;
 
   /* Legacy glass (kept for marketing dark hero) */
   --glass: rgba(253, 247, 230, 0.72);
@@ -68,6 +94,9 @@
   --button-shadow-hover: 0 4px 8px rgba(20, 30, 25, 0.06), 0 14px 28px rgba(20, 30, 25, 0.08);
   --button-shadow-teal: 0 2px 4px rgba(14, 129, 112, 0.18), 0 8px 16px rgba(14, 129, 112, 0.14);
   --button-shadow-teal-hover: 0 4px 8px rgba(14, 129, 112, 0.22), 0 14px 28px rgba(14, 129, 112, 0.18);
+  --button-edge: 0 0 0 .5px rgba(20,30,25,.1), inset 0 1px 0 rgba(255,255,255,.26), inset 0 -1px 0 rgba(5,74,62,.25);
+  --card-sheen: inset 0 1px 0 rgba(255,255,255,.54), inset 0 0 22px rgba(215,232,244,.06);
+  --art-sheen: inset 0 1px 0 rgba(255,255,255,.42);
 
   /* Radii / sizes */
   --radius-sm: 12px;
