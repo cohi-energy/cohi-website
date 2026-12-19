@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>San Francisco Energy Benchmarking Services | Cohi</title>
     <meta name="description" content="Cohi is an SF EBO benchmarking consultant for San Francisco owners, HOAs and property managers. We coordinate utility data, submit the report and follow up.">
-    <link rel="canonical" href="https://cohi.energy/benchmarking.html">
+    <link rel="canonical" href="https://cohi.energy/benchmarking">
     <meta name="theme-color" content="#faf8f1">
     <meta property="og:type" content="website">
-    <meta property="og:url" content="https://cohi.energy/benchmarking.html">
+    <meta property="og:url" content="https://cohi.energy/benchmarking">
     <meta property="og:site_name" content="Cohi">
     <meta property="og:title" content="San Francisco Energy Benchmarking Services | Cohi">
     <meta property="og:description" content="Cohi is an SF EBO benchmarking consultant for San Francisco owners, HOAs and property managers. We coordinate utility data, submit the report and follow up.">
@@ -26,6 +26,12 @@
     <link rel="stylesheet" href="assets/brand/brand.css">
     <link rel="stylesheet" href="styles.css?v=101">
     <link rel="stylesheet" href="benchmarking.css?v=25">
+    <script>
+        // GitHub Pages serves both paths. Keep campaign parameters and the form anchor before tracking starts.
+        if (location.pathname === '/benchmarking.html') {
+            history.replaceState(history.state, '', '/benchmarking' + location.search + location.hash);
+        }
+    </script>
     <script src="config.js" defer></script>
     <script src="posthog.js" defer></script>
     <script src="navigation.js" defer></script>
@@ -35,7 +41,7 @@
       "@type": "Service",
       "name": "San Francisco Energy Benchmarking Services",
       "description": "Cohi is an SF EBO benchmarking consultant for San Francisco owners, HOAs and property managers. We coordinate utility data, submit the report and follow up.",
-      "url": "https://cohi.energy/benchmarking.html",
+      "url": "https://cohi.energy/benchmarking",
       "areaServed": {
         "@type": "City",
         "name": "San Francisco"
@@ -59,7 +65,7 @@
             <nav class="site-nav" id="site-nav" aria-label="Primary">
                 <a href="/#bill-story">How it works</a>
                 <a href="/#plans">Who it's for</a>
-                <a href="benchmarking.html" aria-current="page">Benchmarking</a>
+                <a href="benchmarking" aria-current="page">Benchmarking</a>
                 <a href="#benchmarking-faq">FAQ</a>
                 <a href="#benchmarking-contact">Contact</a>
             </nav>
@@ -156,7 +162,7 @@
                     </dl>
                     <p class="plan-card-copy">Applies to buildings with no residential utility accounts, or 17 or more residential units, including mixed-use buildings. Condominiums are exempt from statewide reporting; other exemptions may apply.</p>
                     <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/building-energy-benchmarking">Read the California requirements</a>
-                    <a class="bm-text-link" href="california-ab-802-benchmarking.html">Get help with California AB 802 benchmarking</a>
+                    <a class="bm-text-link" href="ca-benchmarking">Get help with California AB 802 benchmarking</a>
                 </section>
             </div>
         </section>
@@ -202,7 +208,7 @@
                 <details class="faq-item"><summary class="faq-question">Where do I find my San Francisco Building ID?</summary><p class="faq-answer">Use the building’s Assessor Parcel Number (APN), also called its block and lot. Find it by address on the <a class="bm-text-link" href="https://sfplanninggis.org/PIM/">SF Property Information Map</a>. If the building spans several parcels, enter all APNs in the San Francisco Building ID field in Portfolio Manager. <a class="bm-text-link" href="https://www.sfenvironment.org/energy-benchmarking-compliance-san-francisco">See the city’s filing instructions</a>.</p></details>
                 <details class="faq-item"><summary class="faq-question">How does an HOA or mixed-use building account for multiple meters?</summary><p class="faq-answer">The benchmark covers the entire building, including tenant meters, common areas and on-site generation. Identify which accounts serve each space. With the appropriate authorization, we can coordinate aggregated utility data and check the reporting year for gaps. <a class="bm-text-link" href="https://www.sfenvironment.org/energy-benchmarking-compliance-san-francisco">See SF utility-data guidance</a>.</p></details>
                 <details class="faq-item"><summary class="faq-question">Can we use an existing Portfolio Manager account?</summary><p class="faq-answer">Yes. Share the existing property record through Portfolio Manager so we can check its ID, reporting history and utility connections. Tell us if a former manager controls the record or if data is missing. Please keep passwords and account numbers out of the quote form.</p></details>
-                <details class="faq-item"><summary class="faq-question">Does an accepted San Francisco filing cover California AB 802?</summary><p class="faq-answer">Yes. A benchmark accepted by San Francisco fulfills the applicable state benchmarking requirement. A CEC-only report does not satisfy the city ordinance. An SF condominium can have a city obligation even when it qualifies for the statewide condominium exemption. <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/exempted-local-benchmarking">See the CEC’s recognized local programs</a>. For a property elsewhere, check our <a class="bm-text-link" href="california-ab-802-benchmarking.html">California AB 802 benchmarking service</a>.</p></details>
+                <details class="faq-item"><summary class="faq-question">Does an accepted San Francisco filing cover California AB 802?</summary><p class="faq-answer">Yes. A benchmark accepted by San Francisco fulfills the applicable state benchmarking requirement. A CEC-only report does not satisfy the city ordinance. An SF condominium can have a city obligation even when it qualifies for the statewide condominium exemption. <a class="bm-text-link" href="https://www.energy.ca.gov/programs-and-topics/programs/building-energy-benchmarking-program/exempted-local-benchmarking">See the CEC’s recognized local programs</a>. For a property elsewhere, check our <a class="bm-text-link" href="ca-benchmarking">California AB 802 benchmarking service</a>.</p></details>
                 <details class="faq-item"><summary class="faq-question">Is an energy audit included in annual benchmarking?</summary><p class="faq-answer">Annual benchmarking reports energy use. Covered nonresidential buildings can also have a separate five-year audit obligation with its own schedule and exemptions. <a class="bm-text-link" href="https://www.sfenvironment.org/existing-buildings-energy-performance-ordinance">Check SF audit requirements</a>.</p></details>
                 <details class="faq-item"><summary class="faq-question">When should I hire an SF EBO benchmarking consultant?</summary><p class="faq-answer">Owners can file on their own with ENERGY STAR Portfolio Manager and the city’s <a class="bm-text-link" href="https://www.sfenvironment.org/energy-benchmarking-compliance-san-francisco">filing instructions</a>. A consultant helps when a building has many meters, the records sit with a former manager, or an earlier submission was not accepted. Cohi handles those steps and follows up with SF Environment.</p></details>
                 <details class="faq-item"><summary class="faq-question">What determines my SF benchmarking quote?</summary><p class="faq-answer">We review the number of buildings and reporting years, property uses, meter coverage, utility-data access and the condition of existing Portfolio Manager records. The quote covers the work to prepare, submit and follow up on the agreed filings. <a class="bm-text-link" href="#benchmarking-contact" data-cta-destination="contact_form" data-cta-location="benchmarking_faq_quote">Request a quote</a>.</p></details>

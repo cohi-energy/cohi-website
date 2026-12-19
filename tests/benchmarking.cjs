@@ -1,11 +1,10 @@
 // Run with the existing frontend image via scripts/dc.sh; see website/README.md.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
-const http = require('node:http');
+const { createServer } = require('./serve.cjs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const root = path.resolve(__dirname, '..');
 // Layout is measured in the brand fonts, which are vendored beside website/.
 // A fallback font wraps the headings differently, so its numbers prove nothing.
 const fontRoot = path.resolve(__dirname, '../../brand/fonts');
@@ -14,17 +13,7 @@ const fonts = [
   ['Inter', 'inter/Inter-Variable.ttf'],
   ['Geist Mono', 'geist-mono/GeistMono-Variable.ttf'],
 ];
-const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.pdf': 'application/pdf', '.ttf': 'font/ttf' };
-const server = http.createServer(async (request, response) => {
-  const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-  const base = pathname.startsWith('/__fonts/') ? fontRoot : root;
-  const file = path.resolve(base, `.${pathname === '/' ? '/index.html' : pathname.replace(/^\/__fonts/, '')}`);
-  if (!file.startsWith(`${base}${path.sep}`)) { response.writeHead(403).end(); return; }
-  try {
-    response.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' });
-    response.end(await fs.readFile(file));
-  } catch { response.writeHead(404).end(); }
-});
+const server = createServer(fontRoot);
 
 (async () => {
   let browser;
@@ -64,8 +53,25 @@ const server = http.createServer(async (request, response) => {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const adSuffix = '?utm_source=google&gclid=test-click#benchmarking-contact';
+    for (const slug of ['benchmarking', 'ca-benchmarking']) {
+      await page.goto(`${origin}/${slug}.html${adSuffix}`);
+      assert.equal(page.url(), `${origin}/${slug}${adSuffix}`, 'Keep ad attribution and the form anchor on legacy URLs');
+      assert.equal(await page.evaluate(() => performance.getEntriesByType('navigation')[0].name.split('?')[0]),
+        `${origin}/${slug}.html`, 'Normalize before analytics without loading a second document');
+    }
+    for (const oldPath of ['/california-ab-802-benchmarking', '/california-ab-802-benchmarking.html']) {
+      await page.goto(origin + oldPath + adSuffix, { waitUntil: 'commit' });
+      await page.waitForURL(origin + '/ca-benchmarking' + adSuffix, { timeout: 5000 });
+      assert.equal(await page.locator('h1').textContent(), 'California AB 802 Energy Benchmarking Services');
+      assert.equal(await page.locator('#benchmarking-contact').count(), 1);
+    }
+    const noScript = await browser.newPage({ javaScriptEnabled: false });
+    await noScript.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await noScript.goto(origin + '/california-ab-802-benchmarking.html', { waitUntil: 'commit' });
+    await noScript.waitForURL(origin + '/ca-benchmarking', { timeout: 5000 });
+    await noScript.close();
     await page.goto(origin + '/sf/benchmarking/index.html' + adSuffix, { waitUntil: 'commit' });
-    await page.waitForURL(origin + '/benchmarking.html' + adSuffix);
+    await page.waitForURL(origin + '/benchmarking' + adSuffix);
     assert.equal(await page.locator('h1').textContent(), 'San Francisco Energy Benchmarking Services');
     // The conversion-layout rules are collected, so one run reports every broken one.
     const broken = [];
@@ -93,8 +99,8 @@ const server = http.createServer(async (request, response) => {
     await link.click();
     // A click returns once the next page starts to load. Wait for that page
     // and its stylesheets before reading it.
-    await page.waitForURL(`${origin}/benchmarking.html`);
-    assert.match(page.url(), /\/benchmarking\.html$/);
+    await page.waitForURL(`${origin}/benchmarking`);
+    assert.match(page.url(), /\/benchmarking$/);
     assert.equal(
       await page.locator('.site-header .nav-cta').getAttribute('href'),
       '#benchmarking-contact',
@@ -185,7 +191,7 @@ const server = http.createServer(async (request, response) => {
     await page.waitForFunction(() => document.getElementById('form-message').classList.contains('error'));
     assert.equal(submissions.length, 1);
     assert.equal(submissions[0].source, 'website_contact_form_benchmarking');
-    assert.equal(submissions[0].page_url, `${origin}/benchmarking.html#benchmarking-contact`);
+    assert.equal(submissions[0].page_url, `${origin}/benchmarking#benchmarking-contact`);
     assert.equal(submissions[0].building_address, '', 'The shared submission flow accepts an omitted address');
     assert.equal(submissions[0].message, portfolioDetails);
     assert.match(await inquiry.locator('#form-message').textContent(), /could not submit/);
@@ -229,8 +235,8 @@ const server = http.createServer(async (request, response) => {
     assert.ok(localLinks.some(href => href.startsWith('mailto:contact@cohi.energy')), 'Benchmarking inquiry has a contact destination');
     // Follow the filing decision, then submit a mobile quote on each landing page.
     for (const [file, action, source] of [
-      ['california-ab-802-benchmarking.html', 'Get an AB 802 benchmarking quote', 'website_contact_form_california_benchmarking'],
-      ['benchmarking.html', 'Get an SF benchmarking quote', 'website_contact_form_benchmarking'],
+      ['ca-benchmarking', 'Get an AB 802 benchmarking quote', 'website_contact_form_california_benchmarking'],
+      ['benchmarking', 'Get an SF benchmarking quote', 'website_contact_form_benchmarking'],
     ]) {
       await page.locator(`main a[href="${file}"]`).first().click();
       await page.waitForURL(`${origin}/${file}`);
@@ -307,8 +313,8 @@ const server = http.createServer(async (request, response) => {
       requestAnimationFrame(tick);
     }));
     // The name in each title that must stay on one line.
-    const unbroken = { 'benchmarking.html': 'San Francisco', 'california-ab-802-benchmarking.html': 'AB 802' };
-    for (const file of ['benchmarking.html', 'california-ab-802-benchmarking.html']) {
+    const unbroken = { 'benchmarking': 'San Francisco', 'ca-benchmarking': 'AB 802' };
+    for (const file of ['benchmarking', 'ca-benchmarking']) {
       for (const [width, height] of [[1366, 650], [1536, 730], [1280, 600], [375, 635], [360, 580]]) {
         await page.setViewportSize({ width, height });
         await open(`${origin}/${file}`);
@@ -373,7 +379,7 @@ const server = http.createServer(async (request, response) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`${origin}/benchmarking-brochure.html`);
     assert.equal(await page.locator('.brochure-page').count(), 1, 'Brochure contains one print page');
-    assert.equal(await page.locator('.brochure-contact a').getAttribute('href'), 'https://cohi.energy/benchmarking.html#benchmarking-contact', 'Brochure inquiries reach the dedicated form');
+    assert.equal(await page.locator('.brochure-contact a').getAttribute('href'), 'https://cohi.energy/benchmarking#benchmarking-contact', 'Brochure inquiries reach the dedicated form');
     const brochureHeading = await headingStyle(page.locator('h1'));
     assert.equal(brochureHeading.fontFamily, homeHeroStyle.fontFamily, 'Brochure uses the website heading family');
     assert.equal(brochureHeading.fontWeight, homeHeroStyle.fontWeight, 'Brochure uses the website heading weight');

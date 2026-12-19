@@ -4,9 +4,17 @@ The marketing site for Cohi's bill-optimization app: free rate-plan checking and
 
 ## San Francisco EBO and California AB 802 benchmarking
 
-The homepage portfolio card links to `benchmarking.html` for San Francisco EBO
-filings and `california-ab-802-benchmarking.html` for statewide filings. Each
-page has a canonical URL, Service data and a quote form at
+The homepage portfolio card links to `/benchmarking` for San Francisco EBO
+filings and `/ca-benchmarking` for statewide filings. Each
+page keeps its `.html` file on disk. GitHub Pages serves both spellings.
+Use the extensionless path in links, the sitemap, metadata and quote events.
+The former `/california-ab-802-benchmarking` address and its `.html` form
+serve a redirect to `/ca-benchmarking`. The script keeps the query and
+fragment. Visitors without JavaScript get a meta refresh and a direct link.
+Only the destination loads analytics. PostHog path cleaning groups historical
+pageviews under each short path. The separate quote event field `landing_page`
+uses the new paths for new submissions only.
+Each page has Service data and a quote form at
 `#benchmarking-contact`. Both use the shared form script. Their distinct
 sources identify the landing page in the notification and the server-side
 `benchmarking_inquiry` conversion. The header CTA must point at the local form
@@ -279,9 +287,7 @@ If you prefer manual setup:
 2. Edit `config.js` with your credentials
 3. Start server:
    ```bash
-   python3 -m http.server 8001
-   # or
-   npx http-server -p 8001
+   node tests/serve.cjs 8001
    ```
 4. Open http://localhost:8001
 
