@@ -189,7 +189,12 @@ The site includes PostHog analytics for user tracking with cross-subdomain suppo
 
 #### Features:
 - **Cross-subdomain identity**: PostHog's id cookie is shared on `.cohi.energy`, so a browser the app identified visits the site as that person (one person per browser), and the app links an anonymous visitor's website history to their person when they sign in
-- **Automatic pageviews**: Page visits are captured automatically
+- **Automatic pageviews** on both production hosts can create a PostHog profile
+  under a signed-out visitor's random ID. The website filters first-visit URLs
+  from the shared cookie so it cannot resend an app invite link. Keep
+  `COHI_LANDING_PATHS` in `posthog.js` current when adding public pages.
+  [PostHog charges the identified event rate](https://posthog.com/docs/data/anonymous-vs-identified-events)
+  for these visits even if the visitor never signs in.
 - **Privacy-safe explicit events**: Autocapture and session recording are disabled; heatmaps (clicks, pointer movement and scroll depth) and CTA clicks are on; the contact form's event is recorded by the app server
 - **Privacy signals**: a browser that sends Do Not Track or Global Privacy Control loads no PostHog at all, as in the app; it covers that browser only
 - **Lead/account correlation**: When analytics is allowed, a contact form submission carries the visitor's PostHog ids and then calls the app's lead-correlation endpoint, which returns `lead_id` and an HMAC email hash; the app server, not the browser, sets the email and name on the PostHog person. Correlation must never block the submission.

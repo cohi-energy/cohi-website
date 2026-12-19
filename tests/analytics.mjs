@@ -35,7 +35,7 @@ function fakePostHog({ optedOut = false, userState } = {}) {
   };
 }
 
-function sandbox({ hostname = 'cohi.energy', devEnabled, cookie = '', doNotTrack, windowDoNotTrack, globalPrivacyControl, optedOut = false, userState } = {}) {
+function sandbox({ hostname = 'cohi.energy', search = '?utm_source=newsletter', devEnabled, cookie = '', doNotTrack, windowDoNotTrack, globalPrivacyControl, optedOut = false, userState } = {}) {
   const posthog = fakePostHog({ optedOut, userState });
   const context = {
     URL,
@@ -45,7 +45,7 @@ function sandbox({ hostname = 'cohi.energy', devEnabled, cookie = '', doNotTrack
     POSTHOG_HOST: 'https://us.i.posthog.com',
     APP_BASE_URL: '',
     posthog,
-    location: { hostname, origin: `https://${hostname}`, search: '?utm_source=newsletter' },
+    location: { hostname, origin: `https://${hostname}`, search },
     navigator: { doNotTrack, globalPrivacyControl },
     document: {
       cookie,
@@ -75,17 +75,133 @@ function initConfig(posthog) {
 // Only the production site loads PostHog, unless a local build opts in; the
 // free plan has one project, so anything else would land in production data.
 {
-  const production = initConfig(sandbox().posthog);
-  assert.ok(production, 'cohi.energy initializes PostHog');
-  assert.equal(production.capture_heatmaps, true, 'website heatmaps are on');
-  assert.equal(production.autocapture, false, 'website autocapture stays off');
-  assert.equal(production.disable_session_recording, true, 'the website is not recorded');
-  assert.equal(production.respect_dnt, true);
-  assert.ok(initConfig(sandbox({ hostname: 'www.cohi.energy' }).posthog), 'www initializes too');
+  for (const hostname of ['cohi.energy', 'www.cohi.energy']) {
+    const production = initConfig(sandbox({ hostname }).posthog);
+    assert.ok(production, `${hostname} initializes PostHog`);
+    assert.equal(production.person_profiles, 'always');
+    assert.equal(production.capture_pageview, 'history_change');
+    assert.equal(production.cross_subdomain_cookie, true);
+    assert.equal(production.persistence, 'localStorage+cookie');
+    assert.equal(production.capture_heatmaps, true, 'website heatmaps are on');
+    assert.equal(production.autocapture, false, 'website autocapture stays off');
+    assert.equal(production.disable_session_recording, true, 'the website is not recorded');
+    assert.equal(production.respect_dnt, true);
+  }
   for (const hostname of ['localhost', '127.0.0.1', 'cohi-energy.github.io', 'preview.example.test']) {
     assert.equal(initConfig(sandbox({ hostname }).posthog), null, `${hostname} does not initialize PostHog`);
   }
   assert.ok(initConfig(sandbox({ hostname: 'localhost', devEnabled: true }).posthog), 'a local build can opt in');
+}
+
+// PostHog rebuilds first-visit properties from the shared cookie on the next
+// host, even if the app scrubbed the event it sent on the original visit.
+for (const hostname of ['cohi.energy', 'www.cohi.energy']) {
+  const config = initConfig(sandbox({ hostname }).posthog);
+  const outgoing = (event) => config.before_send ? config.before_send(event) : event;
+  const landing = `https://${hostname}/benchmarking.html?utm_source=newsletter`;
+  const pageview = {
+    event: '$pageview',
+    properties: { $current_url: landing, distinct_id: 'ph-visitor-1', $process_person_profile: true },
+    $set_once: { $initial_current_url: landing, $initial_pathname: '/benchmarking.html', $initial_referrer: '$direct' },
+  };
+  assert.deepEqual(outgoing(structuredClone(pageview)), pageview);
+  for (const path of ['/ca-benchmarking', '/ca-benchmarking.html', '/california-ab-802-benchmarking.html']) {
+    const initial = { $initial_current_url: `https://${hostname}${path}`, $initial_pathname: path };
+    assert.deepEqual(outgoing({ event: '$pageview', $set_once: { ...initial } }).$set_once, initial);
+  }
+
+  const invite = 'https://app.cohi.energy/invite/private-token?email=private-email#private-fragment';
+  const visit = outgoing({
+    ...structuredClone(pageview),
+    $set_once: {
+      $initial_current_url: invite,
+      $initial_pathname: '/invite/private-token',
+      $initial_referrer: 'https://app.cohi.energy/login?return_to=private-link',
+      $initial_referring_domain: 'app.cohi.energy',
+      $initial_utm_campaign: 'beta_invite',
+      $initial_utm_content: invite,
+      $initial_gclid: 'private-email@example.com',
+      $initial_unknown: { url: invite },
+    },
+  });
+  assert.doesNotMatch(JSON.stringify(visit), /private-/);
+  assert.equal(visit.event, '$pageview');
+  assert.deepEqual(visit.properties, pageview.properties);
+  assert.equal(visit.$set_once.$initial_utm_campaign, 'beta_invite');
+  assert.equal(visit.$set_once.$initial_referring_domain, 'app.cohi.energy');
+
+  const other = outgoing({
+    event: 'cta_clicked',
+    properties: {
+      $initial_pathname: '/%69nvite/private-token',
+      $initial_referrer: invite,
+      $set_once: { $initial_utm_source: encodeURIComponent(invite) },
+    },
+    $set: {
+      $initial_current_url: 'https://app.cohi.energy/app/assistance?private-answer=1',
+      $initial_utm_term: ['private-answer'],
+      is_internal_user: false,
+    },
+    $set_once: {
+      $initial_current_url: landing + '&utm_content=private%40example.com&return_to=https://example.com/private-link#private-fragment',
+    },
+  });
+  assert.doesNotMatch(JSON.stringify(other), /private-|assistance/);
+  assert.equal(other.$set_once.$initial_current_url, landing);
+  assert.equal(other.$set.is_internal_user, false);
+}
+
+// The hosted SDK masks advertising IDs before before_send, including in the
+// expanded first-visit fields. Only the landing page can supply the real ID.
+{
+  const google = 'Cj0KCQjAabcD012_34xY-zpqR98765ABC';
+  const microsoft = '0123456789abcdef0123456789abcdef';
+  const uuid = 'ab321234-1234-4123-9123-12345678abcd';
+  const ids = {
+    gclid: google, dclid: 'D'.repeat(16), gbraid: 'G'.repeat(256), wbraid: google,
+    fbclid: 'IwZXh0bgNhZW0CMTAA_TEST-A09', ttclid: google, twclid: '2Ab3c',
+    msclkid: microsoft, li_fat_id: uuid, rdt_cid: '1677712978045.' + uuid,
+    sccid: uuid, epik: google, qclid: google,
+  };
+  const masked = Object.fromEntries(Object.keys(ids).map(name => [name, '<masked>']));
+  const initial = Object.fromEntries(Object.keys(ids).map(name => ['$initial_' + name, '<masked>']));
+  for (const hostname of ['cohi.energy', 'www.cohi.energy']) {
+    const params = new URLSearchParams(ids);
+    params.delete('sccid');
+    params.set(hostname === 'cohi.energy' ? 'ScCid' : 'SsCid', uuid);
+    const search = '?' + params;
+    const config = initConfig(sandbox({ hostname, search }).posthog);
+    assert.equal(config.mask_personal_data_properties, true);
+    const page = () => ({
+      event: '$pageview',
+      properties: { ...masked, $current_url: 'https://' + hostname + '/?gclid=<masked>' },
+      $set_once: { ...initial, $initial_current_url: 'https://' + hostname + '/?gclid=<masked>' },
+    });
+    const visit = config.before_send(page());
+    for (const [name, value] of Object.entries(ids)) {
+      assert.equal(visit.properties[name], value, name);
+      assert.equal(visit.$set_once['$initial_' + name], value, name);
+    }
+    assert.ok(!visit.properties.$current_url.includes(google));
+    assert.ok(!visit.$set_once.$initial_current_url.includes(google));
+    assert.ok(!JSON.stringify(config.before_send(page())).includes(google));
+  }
+
+  for (const search of [
+    '?gclid=short', '?gclid=' + 'X'.repeat(257), '?gclid=' + google + '&gclid=second',
+    '?gclid=' + google + '&%67clid=second', '?gclid=' + google + '%0A',
+    '?fbclid=private%40example.com', '?fbclid=' + encodeURIComponent('https://app.cohi.energy/invite/private-token'),
+    '?ttclid=%252Finvite%252Fprivate-token', '?msclkid=' + 'z'.repeat(32),
+    '?li_fat_id=' + microsoft, '?rdt_cid=not-a-timestamp.' + uuid, '?unknownclid=' + google,
+    '?ScCid=' + uuid + '&sccid=' + uuid, '?twclid=1234', '?gclid=' + '_-'.repeat(16),
+  ]) {
+    const config = initConfig(sandbox({ search }).posthog);
+    const visit = config.before_send({
+      event: '$pageview', properties: { ...masked }, $set_once: { ...initial },
+    });
+    assert.deepEqual(visit.$set_once, {});
+    assert.deepEqual(visit.properties, masked);
+  }
 }
 
 // The browser's own Do Not Track or Global Privacy Control is the only switch

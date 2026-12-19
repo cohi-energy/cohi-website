@@ -38,6 +38,105 @@ function cohiBrowserSendsPrivacySignal() {
     return dnt.indexOf('1') !== -1 || dnt.indexOf('yes') !== -1;
 }
 
+// PostHog rebuilds the first visit from its shared cookie on each host.
+// The app's outgoing filter does not rewrite that cookie. Only public landing
+// pages and plain campaign tags are safe to repeat here (docs/analytics/).
+var COHI_LANDING_PATHS = [
+    '/', '/index.html', '/benchmarking', '/benchmarking.html',
+    '/ca-benchmarking', '/ca-benchmarking.html',
+    '/california-ab-802-benchmarking', '/california-ab-802-benchmarking.html'
+];
+
+function isPlainCampaignTag(name, value) {
+    return /^utm_(source|medium|campaign|content|term)$/.test(name) &&
+        typeof value === 'string' && /^[A-Za-z0-9._-]{1,100}$/.test(value);
+}
+
+function publicLandingUrl(value) {
+    try {
+        var url = new URL(value);
+        if (url.protocol !== 'https:' || !COHI_POSTHOG_HOSTS.includes(url.host) ||
+            !COHI_LANDING_PATHS.includes(url.pathname)) {
+            return null;
+        }
+        var clean = new URL(url.pathname, url.origin);
+        url.searchParams.forEach(function (tag, name) {
+            if (isPlainCampaignTag(name, tag)) {
+                clean.searchParams.append(name, tag);
+            }
+        });
+        return clean.href;
+    } catch {
+        return null;
+    }
+}
+
+// The SDK also expands the original URL into individual $initial_* fields.
+// Keep the same campaign values in both forms, even if the URL was omitted.
+function safeInitialValue(name, value) {
+    if (typeof value !== 'string') return null;
+    if (name === 'current_url') return publicLandingUrl(value);
+    if (name === 'pathname') return COHI_LANDING_PATHS.includes(value) ? value : null;
+    if ((name === 'referrer' || name === 'referring_domain') && value === '$direct') return value;
+    if (name === 'host' || name === 'referring_domain') {
+        return /^[a-z0-9.-]+$/i.test(value) ? value : null;
+    }
+    return isPlainCampaignTag(name, value) ? value : null;
+}
+
+function scrubInitialProperties(properties) {
+    if (!properties) return;
+    Object.keys(properties).forEach(function (key) {
+        if (!key.startsWith('$initial_')) return;
+        var safe = safeInitialValue(key.slice('$initial_'.length), properties[key]);
+        if (safe === null) delete properties[key];
+        else properties[key] = safe;
+    });
+}
+
+// The website ships separately. Keep this policy aligned with the app's
+// analytics/posthog.ts. Formats and limits are in docs/analytics/link-tagging.md.
+var CLICK_TOKEN = /^(?![_-]+$)[A-Za-z0-9_-]{16,256}$/;
+var CLICK_UUID = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
+var AD_CLICK_IDS = {
+    gclid: CLICK_TOKEN, dclid: CLICK_TOKEN, gbraid: CLICK_TOKEN, wbraid: CLICK_TOKEN,
+    fbclid: CLICK_TOKEN, ttclid: CLICK_TOKEN, epik: CLICK_TOKEN, qclid: CLICK_TOKEN,
+    twclid: /^[A-Za-z0-9]{5,32}$/,
+    msclkid: /^[a-f0-9]{32}$/i,
+    li_fat_id: CLICK_UUID, sccid: CLICK_UUID,
+    rdt_cid: /^[0-9]{13}\.[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i
+};
+var landingPageSeen = false;
+
+// The SDK masks the ID before before_send. Read only the landing query,
+// never a referrer, cookie, nested return URL or later history navigation.
+function landingClickIds(event) {
+    var initial = {};
+    if (event.event !== '$pageview' || landingPageSeen) return initial;
+    landingPageSeen = true;
+    var query = new URLSearchParams(location.search);
+    Object.keys(AD_CLICK_IDS).forEach(function (name) {
+        if (!event.properties || event.properties[name] !== '<masked>') return;
+        var values = query.getAll(name);
+        if (name === 'sccid') values = values.concat(query.getAll('ScCid'), query.getAll('SsCid'));
+        if (values.length !== 1 || !AD_CLICK_IDS[name].test(values[0])) return;
+        event.properties[name] = values[0];
+        var key = '$initial_' + name;
+        if (event.$set_once && event.$set_once[key] === '<masked>') initial[key] = values[0];
+    });
+    return initial;
+}
+
+function scrubInitialVisit(event) {
+    if (!event) return event;
+    var initial = landingClickIds(event);
+    var properties = event.properties;
+    [properties, event.$set, event.$set_once, properties && properties.$set, properties && properties.$set_once]
+        .forEach(scrubInitialProperties);
+    if (event.$set_once) Object.assign(event.$set_once, initial);
+    return event;
+}
+
 (function initPostHog() {
     var configured = typeof POSTHOG_API_KEY !== 'undefined' && POSTHOG_API_KEY && POSTHOG_API_KEY !== 'phc_xxxxx';
     var devEnabled = typeof POSTHOG_DEV_ENABLED !== 'undefined' && POSTHOG_DEV_ENABLED === true;
@@ -61,7 +160,8 @@ function cohiBrowserSendsPrivacySignal() {
         capture_heatmaps: true,
         respect_dnt: true,
         persistence: 'localStorage+cookie',
-        person_profiles: 'identified_only',
+        person_profiles: 'always',
+        before_send: scrubInitialVisit,
         mask_personal_data_properties: true,
         custom_personal_data_properties: ['email'],
         mask_all_text: true,
