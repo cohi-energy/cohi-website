@@ -803,6 +803,59 @@ const server = createServer(fontRoot);
     assert.equal(await $('.sf-greeting').isVisible(), false);
     await visit(ab);
     assert.equal(await $('.sf-greeting').isVisible(), false);
+    // The filing guide, and the not-found page opened from a nested path:
+    // styled, no sideways scroll at any width, and every local link resolves.
+    // 404.html names its files from the root, so from /sf/... its heading
+    // still takes the shared heading family.
+    for (const [file, url, status] of [
+      ['sf-benchmarking-guide.html', `${origin}/sf-benchmarking-guide.html`, 200],
+      ['404.html', `${origin}/sf/no-such-page`, 404],
+    ]) {
+      await page.setViewportSize({ width: 1440, height: 1000 });
+      const response = await page.goto(url);
+      await page.evaluate(() => document.fonts.ready);
+      assert.equal(response.status(), status, `${file}: answers ${status}`);
+      if (status === 200) assert.equal(page.url(), url.replace(/\.html$/, ''), `${file}: shows its short address`);
+      assert.equal(await page.locator('h1').count(), 1, `${file}: one heading`);
+      assert.equal((await headingStyle(page.locator('h1'))).fontFamily, homeHeroStyle.fontFamily, `${file}: styled with the shared heading family`);
+      // Every hero carries a blurring glass layer at z-index 0; the copy must
+      // be lifted above it or it reads as frosted over.
+      const lifted = await page.locator('.hero > *').first().evaluate(el => {
+        const style = getComputedStyle(el);
+        return style.position !== 'static' && Number(style.zIndex) >= 1;
+      });
+      assert.ok(lifted, `${file}: the hero copy sits above the hero's glass layer`);
+      for (const width of [1440, 960, 390, 320]) {
+        await page.setViewportSize({ width, height: 900 });
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${file}: no overflow at ${width}px`);
+        // A short page still ends with its footer at the bottom of the window.
+        const footerBottom = await page.locator('footer').evaluate(el => el.getBoundingClientRect().bottom + scrollY);
+        assert.ok(footerBottom >= 900 - 1, `${file}: footer ends at ${Math.round(footerBottom)}px of a 900px window at ${width}px`);
+        if (width === 1440 || width === 390) await capture(file.replace('.html', '-') + width);
+      }
+      // Same-page anchors (the skip link) are not destinations.
+      const here = page.url().split('#')[0];
+      const pageLinks = await page.locator('a[href]').evaluateAll(links => links.map(link => link.href));
+      for (const href of new Set(pageLinks.filter(link => link.startsWith(origin) && link.split('#')[0] !== here).map(link => link.split('#')[0]))) {
+        assert.equal((await page.request.get(href)).status(), 200, `${file}: working local destination ${href}`);
+      }
+    }
+    // The phone sits under the email in every footer, in the same text size.
+    for (const url of [origin, `${origin}/${sf}`, `${origin}/sf/no-such-page`]) {
+      for (const width of [1440, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(url);
+        const [mail, phone, legal] = await Promise.all(['.footer-mail', '.footer-phone', '.footer-legal'].map(selector =>
+          $(selector).evaluate(el => {
+            const box = el.getBoundingClientRect();
+            return { top: box.top, bottom: box.bottom, right: box.right, left: box.left, size: getComputedStyle(el).fontSize };
+          })));
+        const label = `${url} at ${width}: `;
+        assert.equal(phone.size, mail.size, label + 'phone and email share a text size');
+        assert.ok(phone.top >= mail.bottom - 1 && legal.top >= phone.bottom - 1, label + 'email, phone and privacy link stack');
+        assert.ok(Math.abs(phone.right - mail.right) < 1 || Math.abs(phone.left - mail.left) < 1, label + 'phone lines up with the email');
+      }
+    }
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`${origin}/benchmarking-brochure.html`);
     assert.equal(await page.locator('.brochure-page').count(), 1, 'Brochure contains one print page');

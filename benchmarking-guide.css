@@ -1,0 +1,96 @@
+/* The San Francisco filing guide and the not-found page. Both are one readable
+   column under the shared header. Typography, cards, buttons and the hero come
+   from styles.css, as on the homepage. */
+.benchmark-page .bm-skip { position: fixed; top: -5rem; left: 1rem; z-index: 100; background: var(--surface-strong); color: var(--primary-pressed); padding: .75rem 1rem; }
+.benchmark-page .bm-skip:focus { top: .75rem; }
+/* --primary-hover is 6.9:1 on the card; --primary sits at the 4.5:1 floor. */
+.benchmark-page .bm-text-link { color: var(--primary-hover); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+.benchmark-page .bm-text-link:hover { color: var(--primary-pressed); }
+/* Keep a last word from sitting alone under a section heading. */
+.benchmark-page .process-title { text-wrap: balance; }
+
+.benchmark-page .bm-hero { min-height: 0; padding: 8.5rem 0 1.5rem; overflow: visible; }
+/* Above the hero's frosted layer (styles.css), or the copy reads as blurred. */
+.benchmark-page .bm-hero > .container { position: relative; z-index: 1; }
+.benchmark-page .bm-hero .hero-title { font-size: clamp(2.1rem, 3.6vw, 3.1rem); line-height: 1.06; margin-bottom: clamp(1rem, 1.6vw, 1.4rem); text-wrap: balance; }
+.benchmark-page .bm-hero .hero-copy { max-width: none; margin-left: 0; margin-right: 0; margin-bottom: clamp(1.5rem, 2vw, 1.9rem); font-size: clamp(1.06rem, 1.35vw, 1.22rem); line-height: 1.5; text-wrap: pretty; }
+.benchmark-page .bm-hero .hero-actions { justify-content: flex-start; }
+
+.benchmark-page .bm-guide-column { max-width: 50rem; }
+.benchmark-page .bm-guide-kicker { margin-bottom: 1rem; font-size: .9rem; color: var(--text-soft); }
+.benchmark-page .bm-guide-due { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin-bottom: 1.75rem; padding: .9rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-strong); font-size: .9rem; color: var(--text-soft); }
+.benchmark-page .bm-guide-due strong { font-family: var(--font-data); font-size: 1.5rem; font-weight: 500; color: var(--primary-hover); }
+.benchmark-page .bm-guide-section { padding-top: 2.5rem; padding-bottom: .5rem; }
+.benchmark-page .bm-guide-section .process-title { max-width: none; font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
+.benchmark-page .bm-guide-section .process-lead { max-width: none; }
+
+.benchmark-page .bm-facts { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 0 0 1.5rem; }
+/* Values sit on one baseline even when a label wraps. */
+.benchmark-page .bm-facts > div { display: flex; flex-direction: column; justify-content: space-between; padding: 1.25rem 0 1.25rem 1.25rem; }
+.benchmark-page .bm-facts > div:first-child { padding-left: 0; }
+.benchmark-page .bm-facts > div + div { border-left: 1px solid var(--border); }
+.benchmark-page .bm-facts dt { font-size: .875rem; color: var(--text-soft); margin-bottom: .5rem; }
+.benchmark-page .bm-facts dd { font-family: var(--font-data); font-size: 1.9rem; font-weight: 500; line-height: 1.2; letter-spacing: -.04em; }
+.benchmark-page .bm-facts dd span { font-size: .875rem; letter-spacing: 0; white-space: nowrap; }
+
+.benchmark-page .bm-workflow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; list-style: none; padding: 0; margin: 0 0 1.5rem; counter-reset: bm-step; }
+/* The card lifts its children above its grain layer; a pseudo-element needs the same. */
+.benchmark-page .bm-workflow .plan-card::before { counter-increment: bm-step; content: counter(bm-step, decimal-leading-zero); position: relative; z-index: 1; font-family: var(--font-data); font-size: .875rem; font-weight: 500; letter-spacing: .08em; color: var(--primary-hover); margin-bottom: .5rem; }
+.benchmark-page .bm-workflow .plan-card { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.benchmark-page .bm-workflow .plan-card-copy { max-width: none; margin-bottom: 0; }
+
+.benchmark-page .bm-guide-list { margin: 0 0 1.5rem; padding-left: 1.25rem; color: var(--text-soft); line-height: 1.6; }
+.benchmark-page .bm-guide-list li + li { margin-top: .75rem; }
+.benchmark-page .bm-guide-list strong { color: var(--text); font-weight: 600; }
+
+/* The closing dark band, with a light quote button in the band's own ink
+   (9.7:1), warming to the band links' hover colour. */
+.benchmark-page .bm-guide-help { margin-top: 3rem; padding-top: 4rem; padding-bottom: 4.5rem; background: var(--primary-pressed); color: var(--text-inverted); }
+.benchmark-page .bm-guide-help .process-title,
+.benchmark-page .bm-guide-help .process-lead,
+.benchmark-page .bm-guide-help .bm-text-link { color: var(--text-inverted); }
+.benchmark-page .bm-guide-help .bm-text-link:hover { color: var(--pastel-yellow); }
+.benchmark-page .bm-guide-help .bm-text-link:focus-visible { outline-color: var(--text-inverted); }
+.benchmark-page .bm-explainer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(3rem, 5vw, 6rem); align-items: center; }
+.benchmark-page .bm-explainer .process-title { margin-bottom: 0; }
+.benchmark-page .bm-band-action { margin: 0 0 1rem; }
+.benchmark-page .bm-band-cta { color: var(--primary-pressed); background: var(--text-inverted); }
+.benchmark-page .bm-band-cta:hover,
+.benchmark-page .bm-band-cta:focus-visible { background: var(--pastel-yellow); transform: translateY(-1px); }
+.benchmark-page .bm-band-cta:focus-visible { outline: 2px solid var(--text-inverted); outline-offset: 3px; }
+.benchmark-page .bm-band-cta:active { transform: translateY(0) scale(.97); }
+
+.benchmark-page .bm-sources { padding-top: 2.5rem; padding-bottom: 3.5rem; color: var(--text-soft); font-size: .875rem; text-align: center; }
+/* Rows of three with the last row centred, for any number of sources. */
+.benchmark-page .bm-sources ul { display: flex; flex-wrap: wrap; justify-content: center; list-style: none; gap: 1rem 1.5rem; padding: 0; margin-top: .75rem; }
+.benchmark-page .bm-sources li { flex: 0 1 calc((100% - 3rem) / 3); }
+.benchmark-page .bm-sources a { text-decoration: underline; text-underline-offset: 3px; }
+.benchmark-page .bm-sources a:hover { color: var(--primary-hover); }
+
+/* The not-found page is shorter than a tall window, so its hero stretches to
+   keep the footer at the bottom. */
+.benchmark-page .bm-not-found-links { margin: 0 0 1.5rem; padding-left: 1.25rem; line-height: 1.8; }
+.benchmark-page.bm-not-found-page { display: flex; flex-direction: column; }
+.bm-not-found-page main { display: flex; flex: 1 0 auto; flex-direction: column; }
+.bm-not-found-page main > .hero { flex: 1 0 auto; }
+
+@media (max-width: 1000px) {
+    .benchmark-page .bm-facts { grid-template-columns: minmax(0, 1fr); }
+    .benchmark-page .bm-facts > div { padding: 1rem 0; }
+    .benchmark-page .bm-facts > div + div { border-left: 0; border-top: 1px solid var(--border); }
+}
+
+@media (max-width: 900px) {
+    .benchmark-page .bm-hero { padding-top: 7rem; }
+    .benchmark-page .bm-explainer { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+}
+
+@media (max-width: 700px) {
+    .benchmark-page .bm-sources ul { gap: .7rem; }
+    .benchmark-page .bm-sources li { flex-basis: 100%; }
+}
+
+@media (max-width: 600px) {
+    .benchmark-page .bm-hero .hero-actions { flex-wrap: wrap; }
+    .benchmark-page .bm-guide-help { padding-top: 3rem; padding-bottom: 3.5rem; }
+}

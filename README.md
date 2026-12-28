@@ -115,6 +115,120 @@ conversion. Stop the owned stack with `./scripts/dc.sh stop` when finished.
 - [SF Environment's directory](https://www.sfenvironment.org/help-benchmarking)
   is the source of the consultant link. Keep the listing separate from a city endorsement.
 
+## Filing guide, not-found page, phone and structured data
+
+`sf-benchmarking-guide.html` explains how to file under the San Francisco
+ordinance, at `/sf-benchmarking-guide`. Its quote buttons go to the SF page's
+form, and its sources list names every page it relies on. It and `404.html`
+share `benchmarking-guide.css`.
+
+**The filing guide is held back.** It is served at its address, but it carries
+`<meta name="robots" content="noindex">`, it is not in `sitemap.xml`, and no
+other page or script names it. `FILING_GUIDE_RELEASED` in
+`scripts/tests/test-website-contact-form.mjs` is the switch: the static test
+requires the pages to be in the state it names, held while it is `false`.
+Leave `robots.txt` open to the guide while it is held, because a crawler that
+may not fetch the page never reads its `noindex`.
+
+**Releasing the filing guide** is one change, in a single commit:
+
+1. Set `FILING_GUIDE_RELEASED` to `true` in the static test.
+2. Delete the guide's `<meta name="robots" content="noindex">` line.
+3. Add `https://cohi.energy/sf-benchmarking-guide` to `sitemap.xml`, with the
+   release date as its `lastmod`.
+4. In `benchmarking.html`, under the question "Which San Francisco buildings
+   need benchmarking?", add this after the answer's last paragraph:
+   `<p><a class="sf-link" href="sf-benchmarking-guide">How to file it yourself, step by step</a></p>`
+5. In `index.html`, end the portfolio card's benchmarking sentence with
+   `, or follow our <a href="sf-benchmarking-guide">San Francisco filing guide</a>.`
+   in place of its closing `.`.
+6. In `404.html`, add
+   `<li><a class="bm-text-link" href="/sf-benchmarking-guide">How to file under San Francisco&rsquo;s energy benchmarking ordinance</a></li>`
+   after the San Francisco service page's link.
+7. In `posthog.js`, add `/sf-benchmarking-guide` and
+   `/sf-benchmarking-guide.html` to `COHI_LANDING_PATHS`, so a first visit that
+   starts there keeps its address.
+8. Run `node scripts/sync-benchmarking-pages.mjs`, which copies the new answer
+   into the page's structured data.
+9. Reread the SF Environment pages listed below on the release day, correct
+   anything that changed, and set the guide's "Program guidance reviewed" date
+   and its `dateModified` to that day. Then run the static test and the
+   browser check.
+
+`404.html` is what GitHub Pages serves at any address with no file, so it names
+every link, image, stylesheet and script from the root (`/styles.css`, not
+`styles.css`), carries `noindex`, stays out of the sitemap and links the
+homepage and both service pages (and the guide, once it is released). Its hero
+stretches so the footer sits at the bottom of a tall window. The local preview
+server in `tests/serve.cjs` answers a missing path with it too.
+
+The phone number, (415) 379-0018, appears as a `tel:+14153790018` link in the
+footer of every page that has one, and in the guide's closing section. The
+three generated pages take theirs from the homepage footer. The header and the
+print brochure have none. Each link carries `data-cta-destination="phone"` and
+a `data-cta-location` unique on its page (`footer_phone`, `guide_help_phone`),
+and the number matches the homepage Organization's `telephone`.
+
+Structured data: the homepage Organization names a square logo,
+`assets/cohi-logo.png` (512 x 512, the mark from `assets/brand/logo-dark.svg`
+on the brand background `#faf8f1`; it is not generated, so redraw it by hand if
+the mark changes), the company's LinkedIn page in `sameAs`, and San Francisco
+as `areaServed`. The generator gives each service page a Service, then a second
+block with a BreadcrumbList and a FAQPage whose questions and answers are the
+visible ones, word for word. Write curly quotes in those answers as themselves:
+the generator reads `&amp;` and stops at any other HTML entity. The guide
+carries Article and BreadcrumbList, written by hand.
+
+Sources for the guide, read on SF Environment's own site on December 3, 2026:
+
+- [Ordinance overview](https://www.sfenvironment.org/san-franciscos-existing-buildings-ordinance):
+  the ordinance's three requirements. Energy benchmarks are due annually on
+  May 1; nonresidential buildings need an energy audit by a qualified
+  professional every five years; commercial buildings of 50,000 sq ft or more
+  must use 100% renewable electricity. Coverage: nonresidential 10,000 sq ft or
+  more heated or cooled, multifamily residential 50,000 sq ft or more.
+- [Building ordinance page](https://www.sfenvironment.org/existing-buildings-energy-performance-ordinance):
+  "The 2025 Annual Energy Benchmark is due May 1, 2026"; one SF benchmark also
+  satisfies AB 802. **The guide's May 1, 2027 date for the 2026 benchmark is
+  derived** from that sentence and the overview's "due annually on May 1": on
+  December 3, 2026 the filing instructions had no 2026 report template yet.
+  When SF Environment posts it, confirm the date and update the guide's
+  "Program guidance reviewed" line.
+- [Filing instructions](https://www.sfenvironment.org/energy-benchmarking-compliance-san-francisco):
+  the seven steps the guide restates. PG&E's [Building Benchmarking
+  Portal](https://www.pge.com/benchmarking) sends utility data to Portfolio
+  Manager at no cost and is the recommended route; SFPUC customers request
+  theirs from the SFPUC by email, at the address the instructions give (the
+  site links the instructions rather than printing the address, which the
+  repository identifier guard would flag). The assessor's parcel number goes in the
+  "San Francisco Building ID" field, several separated by a space. Each
+  reporting year, this year and past years back to 2019, has its own report
+  link; fix every alert before sending, then Send Response, E-Sign and Send
+  Data. pge.com is therefore an allowed outbound host in the static test.
+- [Benchmarking FAQ](https://www.sfenvironment.org/benchmarking-faq): no
+  extensions; each building has complied, not complied or qualified for an
+  exemption, and compliance status is public on DataSF; the ENERGY STAR receipt
+  and SF Environment's confirmation email; why reports are sent back (temporary
+  values, default values, fewer than 12 months, energy use intensity or score
+  out of bounds). Its temporary-values answer still names a use detail that
+  begins after January 1, 2014, a date left from the program's early years;
+  the guide states the rule for the reporting year being filed instead. It
+  lists the exemptions (sale, tenant turnover, vacancy, under 10,000
+  sq ft, demolition). The same FAQ says PG&E does not provide whole-building
+  aggregated data, so the guide says "utility data" and sends owners to the
+  portal the filing instructions name, without calling it aggregated.
+- [Renewable electricity](https://www.sfenvironment.org/100-renewable-electricity-commercial-buildings-ordinance):
+  commercial buildings of 50,000 gross sq ft or more, phased in by size
+  (500,000 or more by the end of 2022, 250,000 by the end of 2024, 50,000 by
+  the end of 2030); CleanPowerSF SuperGreen, SFPUC Hetch Hetchy Power and PG&E
+  Solar Choice are the named routes; multifamily and mixed-use residential
+  buildings are not covered. The overview and this page give different dates
+  for the compliance paperwork, so the guide leaves those dates out.
+- [Strategic Decarbonization Assessment](https://www.sfenvironment.org/strategic-decarbonization-assessment-sda):
+  an SDA fulfills the audit requirement.
+
+None of these pages publishes a penalty amount, so the guide states none.
+
 ## Repository Ownership
 
 This site is authored in `cohi/website` and mirrored to `cohi-energy/cohi-website` for GitHub Pages deployment.
@@ -354,7 +468,12 @@ Your site will be live at: `https://cohi.energy` (or your configured domain)
 
 ```
 cohi/website/
-├── index.html           # Main HTML file (all copy rendered server-side for SEO)
+├── index.html           # Main HTML file (all copy is in the HTML itself)
+├── benchmarking.html    # San Francisco benchmarking service page
+├── ca-benchmarking.html # AB 802 benchmarking service page
+├── energy-benchmarking.html  # Compare a building's energy use
+├── sf-benchmarking-guide.html  # How to file under the San Francisco ordinance (held back)
+├── 404.html             # Not-found page (root-relative links, noindex)
 ├── styles.css           # Stylesheet (built entirely on assets/brand/brand.css tokens)
 ├── script.js            # Scroll animations, form handling, CTA tracking, mobile nav
 ├── navigation.js        # Auth-aware app links (register vs /app)
@@ -363,10 +482,11 @@ cohi/website/
 ├── config.js            # Local generated config with secrets (gitignored)
 ├── dev.sh               # Local development script
 ├── robots.txt           # Crawl policy + sitemap pointer
-├── sitemap.xml          # Single-URL sitemap
+├── sitemap.xml          # Every public page (not 404.html)
 ├── assets/brand/        # GENERATED brand tokens + lockups (never edit by hand;
 │                        #   edit brand/tokens.js and run scripts/sync-brand-assets.mjs)
 ├── assets/og-image.png  # Social preview card (1200x630)
+├── assets/cohi-logo.png # Square logo named in the homepage structured data
 ├── .github/
 │   └── workflows/
 │       └── deploy.yml   # Workflow mirrored to cohi-website for GitHub Pages deploys

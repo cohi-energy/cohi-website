@@ -46,6 +46,11 @@
       "@type": "Service",
       "name": "San Francisco Energy Benchmarking Services",
       "url": "https://cohi.energy/benchmarking",
+      "serviceType": "Energy benchmarking",
+      "audience": {
+        "@type": "BusinessAudience",
+        "audienceType": "Building owners, property managers and homeowners associations"
+      },
       "provider": {
         "@id": "https://cohi.energy/#organization"
       },
@@ -53,6 +58,91 @@
         "@type": "City",
         "name": "San Francisco"
       }
+    }
+    </script>
+    <script type="application/ld+json" id="page-data">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://cohi.energy/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "San Francisco Energy Benchmarking Services",
+              "item": "https://cohi.energy/benchmarking"
+            }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "Which San Francisco buildings need benchmarking?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "San Francisco generally requires annual reports for multifamily buildings with at least 50,000 square feet of heated or cooled space. For nonresidential buildings, the threshold is 10,000 square feet of heated or cooled space. The standard filing deadline is May 1. A condo building can qualify for a state exemption and still need a city report. Check the city’s requirements"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "I just took over management. Do I need the previous manager’s files?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "No. Start with the building address and we’ll work with you to gather what we need."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How much does it cost to hire an SF EBO benchmarking consultant?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Our quote depends on the buildings, how they’re used, the years you need to file and any gaps in the utility records. Request a quote"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What if the notice shows a different address?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Several entrances can share a parcel. Try the parcel number on your notice or ask us to check which building the city record covers."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does the city filing cover AB 802?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "When both rules apply, reporting to San Francisco meets the state’s benchmarking requirement. Some condos are exempt from state reporting and still need to file with the city. AB 802 for SF buildings · State list of local programs"
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How will I know my filing is complete?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The receipt shows when we submitted your report. We’ll handle any corrections and send the approval notice when SF Environment accepts the filing."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What if we’ve filed but the city still shows a violation?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "We can review the reporting year, the receipt and the city’s record. If the city needs a correction, we’ll help resolve it and follow up with SF Environment."
+              }
+            }
+          ]
+        }
+      ]
     }
     </script>
 </head>
@@ -527,6 +617,8 @@
             </div>
             <div class="footer-contact" aria-label="Contact details">
                 <a class="footer-mail" href="mailto:contact@cohi.energy">contact@cohi.energy</a>
+                <a class="footer-phone" href="tel:+14153790018"
+                   data-cta-destination="phone" data-cta-location="footer_phone">(415) 379-0018</a>
                 <a class="footer-legal" href="https://app.cohi.energy/privacy">Privacy policy</a>
             </div>
         </div>

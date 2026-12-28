@@ -24,6 +24,10 @@ function createServer(fontRoot) {
       const body = await fs.readFile(file);
       response.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }).end(body);
     } catch {
+      // As GitHub Pages does: a missing path answers 404 with the site's own
+      // not-found page, served at the path that was asked for.
+      const notFound = await fs.readFile(path.join(root, '404.html')).catch(() => null);
+      if (notFound) return response.writeHead(404, { 'Content-Type': 'text/html' }).end(notFound);
       response.writeHead(404).end();
     }
   });
