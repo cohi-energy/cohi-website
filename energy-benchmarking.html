@@ -39,7 +39,7 @@
     <script src="posthog.js" defer></script>
     <script src="navigation.js" defer></script>
 
-    <link rel="stylesheet" href="benchmarking.css?v=30">
+    <link rel="stylesheet" href="benchmarking.css?v=31">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -82,12 +82,15 @@
           <form class="eg-lookup" hidden>
             <label class="eg-label" for="eg-address">SF building address</label>
             <div class="eg-field">
-              <input id="eg-address" class="eg-address" type="text" required placeholder="Street address" autocomplete="off" spellcheck="false" maxlength="175" aria-describedby="eg-message">
+              <input id="eg-address" class="eg-address" type="text" required placeholder="Street address" autocomplete="off" spellcheck="false" maxlength="175"
+                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="eg-suggestions" aria-describedby="eg-message eg-warning">
+              <ul class="bench-options" id="eg-suggestions" role="listbox" aria-label="SF addresses with energy readings" hidden></ul>
               <button type="submit" class="eg-search sf-main" aria-controls="eg-demo">Compare</button>
             </div>
             <div id="eg-message" class="eg-note" role="status" aria-live="polite">We’ll look for the latest reading in SF Environment’s public reports.</div>
             <div class="eg-matches" role="group" aria-label="Choose your building record" hidden></div>
           </form>
+          <p class="bench-warning" id="eg-warning">* This best-effort comparison may be incomplete. Confirm your filing requirements with <a class="sf-ref" href="https://www.sfenvironment.org/ebo-compliance-lookup" target="_blank" rel="noopener noreferrer">SF Environment’s official EBO lookup</a>.</p>
           <div class="eg-actions">
             <a class="eg-compare sf-link" href="#eg-demo">See an example</a>
             <a class="eg-help sf-link" href="benchmarking#benchmarking-contact" data-cta-destination="contact_form" data-cta-location="benchmarking_comparison">Get filing help</a>
@@ -275,7 +278,7 @@
         </div>
     </footer>
     <script src="script.js?v=17" defer></script>
-    <script src="benchmarking.js?v=3" defer></script>
+    <script src="benchmarking.js?v=4" defer></script>
     <script src="energy-comparison.js?v=3" defer></script>
 </body>
 </html>

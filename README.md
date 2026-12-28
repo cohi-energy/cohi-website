@@ -37,9 +37,16 @@ Permission for public customer references is unverified.
 
 ## Service and comparison pages
 
+The SF and energy address fields offer full SF addresses from the local
+benchmarking API. Choosing one fills the field. Manual entry works if the
+suggestion service is unavailable. Keep the best-effort notice and direct
+SF Environment verification link visible on both tools.
+
 - `benchmarking.html` checks an address or parcel once on submission. It keeps
   the official year and status visible above the optional quote. The city
   result can help select a service. It never determines state coverage.
+  Only a verified SF entrance outside the current EBO list can suggest that
+  filing may be unnecessary. An unknown address or a service failure cannot.
 - `ca-benchmarking.html` puts gross versus conditioned area,
   deadlines, ownership and the 24-unit examples before the service walkthrough.
   A city check is optional and opens the SF page.

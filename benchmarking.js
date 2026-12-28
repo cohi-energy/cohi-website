@@ -33,6 +33,101 @@
         season();
     }
 
+    function connectSuggestions(input, purpose) {
+        const list = document.getElementById(input.getAttribute('aria-controls'));
+        if (!list) return () => {};
+        const announcement = document.createElement('div');
+        announcement.className = 'visually-hidden';
+        announcement.setAttribute('role', 'status');
+        list.after(announcement);
+        let timer, pending;
+        let active = -1;
+        function close() {
+            clearTimeout(timer);
+            pending?.abort();
+            pending = null;
+            active = -1;
+            list.hidden = true;
+            list.replaceChildren();
+            input.setAttribute('aria-expanded', 'false');
+            input.removeAttribute('aria-activedescendant');
+            announcement.textContent = '';
+        }
+        function choose(option) {
+            input.value = option.textContent;
+            close();
+            input.focus({ preventScroll: true });
+        }
+        async function suggest(address) {
+            const request = new AbortController();
+            pending = request;
+            const timeout = setTimeout(() => request.abort(), 5000);
+            try {
+                const response = await fetch(resolveAppOrigin() + '/api/benchmarking/suggest', {
+                    method: 'POST',
+                    signal: request.signal,
+                    cache: 'no-store',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ address, purpose }),
+                });
+                if (!response.ok) return;
+                const { addresses } = await response.json();
+                if (pending !== request || input.value.trim() !== address || document.activeElement !== input) return;
+                if (!Array.isArray(addresses)) return;
+                for (const value of addresses.slice(0, 5)) {
+                    if (typeof value !== 'string' || !value || value.length > input.maxLength) continue;
+                    const option = document.createElement('li');
+                    option.id = list.id + '-' + list.childElementCount;
+                    option.setAttribute('role', 'option');
+                    option.setAttribute('aria-selected', 'false');
+                    option.textContent = value;
+                    option.addEventListener('mousedown', event => event.preventDefault());
+                    option.addEventListener('click', () => choose(option));
+                    list.append(option);
+                }
+                if (!list.childElementCount) return;
+                list.hidden = false;
+                input.setAttribute('aria-expanded', 'true');
+                announcement.textContent = 'Address suggestions available. Use the arrow keys to select.';
+            } catch {
+                // Suggestions are optional. The visitor can always submit a typed address.
+            } finally {
+                clearTimeout(timeout);
+                if (pending === request) pending = null;
+            }
+        }
+        input.addEventListener('input', event => {
+            close();
+            const address = input.value.trim();
+            if (!event.isComposing && /^[1-9]\d*[a-z½]?\s+[a-z0-9]/i.test(address)) {
+                timer = setTimeout(() => suggest(address), 250);
+            }
+        });
+        input.addEventListener('keydown', event => {
+            if (event.isComposing) return;
+            if (event.key === 'Escape') return close();
+            if (list.hidden) return;
+            if (event.key === 'Enter' && active >= 0) {
+                event.preventDefault();
+                return choose(list.children[active]);
+            }
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            const count = list.childElementCount;
+            const down = event.key === 'ArrowDown';
+            active = active === -1 ? (down ? 0 : count - 1) : (active + (down ? 1 : -1) + count) % count;
+            for (const option of list.children) {
+                option.setAttribute('aria-selected', String(option === list.children[active]));
+            }
+            const option = list.children[active];
+            input.setAttribute('aria-activedescendant', option.id);
+            option.scrollIntoView({ block: 'nearest' });
+        });
+        input.addEventListener('blur', close);
+        window.addEventListener('pagehide', close);
+        return close;
+    }
+
     // A previous answer must never be attached to an edited building. Abort
     // and check identity too, since a pending response can win an abort race.
     function connectSearch(form, input, endpoint, clear, progress, display) {
@@ -45,9 +140,11 @@
             clear();
         }
         input.addEventListener('input', invalidate);
+        const closeSuggestions = connectSuggestions(input, endpoint);
         form.addEventListener('submit', async event => {
             event.preventDefault();
             if (button.disabled) return;
+            closeSuggestions();
             invalidate();
             const address = input.value.trim();
             if (!address) {
@@ -84,7 +181,10 @@
             if (input.value.trim() === address) display(data || { outcome: 'unavailable' }, address);
         });
         form.hidden = false;
-        return invalidate;
+        return () => {
+            closeSuggestions();
+            invalidate();
+        };
     }
 
     // One-use, same-tab handoff. Never put a parcel, address or form field in
@@ -277,6 +377,7 @@
 
     if (search) {
         const input = find('#sf-address');
+        const warning = find('#sf-warning');
         const statuses = {
             'Complied': [3, 'Plan the next filing', 'The city shows this year as complete. We can help with the next filing.'],
             'Exempt': [null, '', 'The city shows an exemption for this reporting year. State coverage depends on separate rules.'],
@@ -298,16 +399,21 @@
             building = null;
             selected = 0;
             panel.hidden = result.hidden = form.hidden = true;
+            if (warning.parentNode !== search) search.append(warning);
             search.hidden = false;
             find('.sf-progress').textContent = '';
             request.setAttribute('aria-expanded', 'false');
         }
         function show(data, query) {
             const confirmed = data.outcome === 'matched' && data.address && data.year && Object.hasOwn(statuses, data.status);
+            const unlisted = data.outcome === 'not_listed' && data.address && Number.isInteger(data.year) && data.source_date;
+            const explanation = unlisted
+                ? 'We matched this SF address but found no ' + data.year + ' EBO record for it. You may not need to benchmark under SF rules. This does not confirm an exemption.'
+                : limits[data.outcome] || limits.unavailable;
             const [action, label, text] = confirmed ? statuses[data.status] :
-                [5, 'Ask Cohi to check', limits[data.outcome] || limits.unavailable];
+                [5, 'Ask Cohi to check', explanation];
             const official = confirmed || data.outcome === 'missing_data';
-            const address = official && data.address || query;
+            const address = (official || unlisted) && data.address || query;
             const normalize = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
             const alias = official && ![address, data.apn || ''].some(value => normalize(query) === normalize(value)) ? query : '';
             building = { address, action, alias, confirmed, apn: official && data.apn,
@@ -318,13 +424,15 @@
             find('.sf-building').textContent = address;
             find('.sf-alias').textContent = alias ? 'You entered ' + alias + '. SF Environment lists this parcel under the address above.' : '';
             find('.sf-meta').textContent = [
-                building.apn && 'APN ' + building.apn, 'SF Environment',
+                building.apn && 'APN ' + building.apn, official && 'SF Environment',
+                unlisted && data.year && data.year + ' EBO directory',
                 data.source_date && 'Updated ' + data.source_date,
             ].filter(Boolean).join(' · ');
             find('.sf-status').hidden = !confirmed;
             find('.sf-status strong').textContent = confirmed ? data.year + ' · ' + data.status : '';
             find('.sf-offer').textContent = text;
-            find('.sf-miss').hidden = Boolean(confirmed);
+            find('.sf-miss').hidden = Boolean(confirmed || unlisted);
+            result.append(warning);
             request.hidden = action === null;
             request.textContent = label;
             result.focus();

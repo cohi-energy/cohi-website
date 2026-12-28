@@ -39,7 +39,7 @@
     <script src="posthog.js" defer></script>
     <script src="navigation.js" defer></script>
 
-    <link rel="stylesheet" href="benchmarking.css?v=30">
+    <link rel="stylesheet" href="benchmarking.css?v=31">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -87,16 +87,19 @@
           <div class="sf-line">
             <label class="sf-where" for="sf-address">
               <span class="sf-label">Street address or APN</span>
-              <input class="sf-input" id="sf-address" aria-label="San Francisco street address or parcel number (APN)" autocomplete="off" required maxlength="240" placeholder="Address or APN" spellcheck="false">
+              <input class="sf-input" id="sf-address" aria-label="San Francisco street address or parcel number (APN)" autocomplete="off" required maxlength="240" placeholder="Address or APN" spellcheck="false"
+                     role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sf-suggestions" aria-describedby="sf-warning">
             </label>
+            <ul class="bench-options" id="sf-suggestions" role="listbox" aria-label="San Francisco addresses" hidden></ul>
             <button class="sf-check sf-main" type="submit">Check my building</button>
           </div>
           <div class="sf-progress" aria-live="polite"></div>
+          <p class="bench-warning" id="sf-warning">* This best-effort check may miss records or show outdated information. Confirm your filing requirements and status with <a class="sf-ref" href="https://www.sfenvironment.org/ebo-compliance-lookup" target="_blank" rel="noopener noreferrer">SF Environment’s official EBO lookup</a>.</p>
         </form>
         <div id="benchmarking-contact">
         <p id="quote-by-email">For a quote, email <a class="sf-ref" href="mailto:contact@cohi.energy">contact@cohi.energy</a> with your building address or portfolio.</p>
         <div class="sf-message" hidden>
-          <div class="sf-result" role="region" aria-label="City record" tabindex="-1" hidden>
+          <div class="sf-result" role="region" aria-label="Building check" aria-describedby="sf-warning" tabindex="-1" hidden>
             <div class="sf-pair"><h2 class="sf-building"></h2>
               <button class="sf-change sf-link" type="button">Change building</button>
             </div>
@@ -104,8 +107,7 @@
             <p class="sf-meta"></p>
             <div class="sf-status"><strong></strong></div>
             <p class="sf-offer"></p>
-            <p class="sf-miss" hidden><button type="button" class="sf-link sf-retry">Try again</button> or use the
-              <a class="sf-ref" href="https://www.sfenvironment.org/ebo-compliance-lookup" target="_blank" rel="noopener noreferrer">official lookup</a>.</p>
+            <p class="sf-miss" hidden><button type="button" class="sf-link sf-retry">Try again</button></p>
             <button type="button" class="sf-request sf-main" aria-controls="contact-form" aria-expanded="false" data-cta-destination="contact_form" data-cta-location="benchmarking_result"></button>
           </div>
           <form id="contact-form" class="sf-form" method="POST" novalidate hidden aria-labelledby="contact-title"
@@ -530,6 +532,6 @@
         </div>
     </footer>
     <script src="script.js?v=17" defer></script>
-    <script src="benchmarking.js?v=3" defer></script>
+    <script src="benchmarking.js?v=4" defer></script>
 </body>
 </html>
