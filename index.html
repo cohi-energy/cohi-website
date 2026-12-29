@@ -31,6 +31,7 @@
 
     <script src="config.js" defer></script>
     <script src="posthog.js" defer></script>
+    <script src="turnstile.js?v=1" defer></script>
     <script src="navigation.js" defer></script>
 
     <script type="application/ld+json">
@@ -730,6 +731,7 @@
                         <input type="text" id="reference_code" name="reference_code" tabindex="-1" autocomplete="off">
                     </div>
 
+                    <div id="contact-verification" class="ph-no-capture" hidden></div>
                     <button type="submit" class="btn btn-primary btn-block"
                             data-cta-destination="contact_form" data-cta-location="contact_submit">
                         <span>Reach Out</span>
@@ -761,6 +763,6 @@
         </div>
     </footer>
 
-    <script src="script.js?v=18" defer></script>
+    <script src="script.js?v=19" defer></script>
 </body>
 </html>

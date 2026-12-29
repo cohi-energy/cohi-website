@@ -410,8 +410,9 @@ function trimAttributionUrl(value) {
 // Without a deadline, a connection the API accepts but never answers leaves the
 // button spinning forever and the visitor never sees the email fallback, which
 // defeats the honest-failure property this whole endpoint exists for. Generous
-// enough for the parcel check and database insert. Email delivery runs later.
-const CONTACT_SUBMISSION_TIMEOUT_MS = 15000;
+// enough for Siteverify, the parcel check and database insert. Email delivery runs later.
+const CONTACT_SUBMISSION_TIMEOUT_MS = 21000;
+const VERIFICATION_RETRY = "We couldn't complete verification. Please try again or email contact@cohi.energy.";
 
 // The authoritative submission. Unlike the lead-correlation call above, this is
 // NOT best effort: it is the only thing that records the lead and notifies us,
@@ -442,8 +443,11 @@ async function submitContactForm(submission) {
         if (!response.ok) {
             // Only a specific API refusal should move someone to the waitlist.
             // Plain 422s and gateway errors keep the usual failure handling.
-            if (response.status === 422 || response.status === 503) {
+            if (response.status === 403 || response.status === 422 || response.status === 503) {
                 const body = await response.json?.().catch(() => null);
+                if (body?.detail === 'verification_failed') {
+                    return { retryVerification: true };
+                }
                 if (response.status === 422 && body?.detail === 'address_incomplete') {
                     return { incompleteAddress: true };
                 }
@@ -989,6 +993,16 @@ if (contactForm) {
         // would enter our lead data is gated on that below. The POST still goes
         // out, so the server keeps logging the trap and applying its rate limit.
         try {
+            if (!companyWebsite) {
+                const container = document.getElementById('contact-verification');
+                try {
+                    const token = await window.cohiTurnstile(resolveAppOrigin() + '/api', 'contact', container);
+                    if (token) formSubmission.turnstile_token = token;
+                } catch {
+                    showMessage(VERIFICATION_RETRY, 'error');
+                    return;
+                }
+            }
             if (contactAnalyticsAllowed()) {
                 if (typeof getPostHogDistinctId === 'function') {
                     formSubmission.posthog_distinct_id = getPostHogDistinctId();
@@ -1009,6 +1023,10 @@ if (contactForm) {
             // early page close costs only the lead_id person property.
             //
             const result = await submitContactForm(formSubmission);
+            if (result.retryVerification) {
+                showMessage(VERIFICATION_RETRY, 'error');
+                return;
+            }
             if (result.incompleteAddress) {
                 showFieldError('building_address', 'Enter the street number and name, city, state and ZIP.');
                 // The quote pages lock all fields while the button is busy.

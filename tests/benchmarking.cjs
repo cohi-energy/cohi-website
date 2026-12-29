@@ -82,7 +82,24 @@ const server = createServer(fontRoot);
           'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Allow-Methods': 'POST',
         } });
       }
+      if (url.pathname === '/api/contact/turnstile') {
+        return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, json: { sitekey: 'mock' } });
+      }
+      if (url.hostname === 'challenges.cloudflare.com') {
+        return route.fulfill({ contentType: 'text/javascript', body: `
+          window.turnstile = {
+            render(node, options) {
+              if (!node.isConnected || options.sitekey !== 'mock' ||
+                  options.appearance !== 'interaction-only' || options.action !== 'contact') throw Error('Bad widget');
+              options.callback('mock-token');
+              return 'widget';
+            },
+            remove() {},
+          };
+        ` });
+      }
       if (url.pathname === '/api/contact/submissions') {
+        assert.equal(route.request().postDataJSON().turnstile_token, 'mock-token');
         submissions.push(route.request().postDataJSON());
         return route.fulfill({
           status: acceptSubmission ? 200 : 422,
@@ -156,6 +173,7 @@ const server = createServer(fontRoot);
       const posted = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/contact/submissions'));
       await homeButton.click();
       const submitted = (await posted).postDataJSON();
+      assert.equal(submitted.turnstile_token, 'mock-token');
       await homeAddress.press('End');
       await homeAddress.press('b');
       const during = await homeAddress.inputValue();

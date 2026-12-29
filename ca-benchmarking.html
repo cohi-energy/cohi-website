@@ -37,6 +37,7 @@
 
     <script src="config.js" defer></script>
     <script src="posthog.js" defer></script>
+    <script src="turnstile.js?v=1" defer></script>
     <script src="navigation.js" defer></script>
 
     <link rel="stylesheet" href="benchmarking.css?v=31">
@@ -231,6 +232,7 @@
               <label for="reference_code">Reference code</label>
               <input type="text" id="reference_code" name="reference_code" tabindex="-1" autocomplete="off">
             </div>
+            <div id="contact-verification" class="ph-no-capture" hidden></div>
             <div class="sf-last">
               <button type="submit" class="sf-main sf-send" data-cta-destination="contact_form" data-cta-location="benchmarking_submit"><span>Send my request</span></button>
             </div>
@@ -612,7 +614,7 @@
             </div>
         </div>
     </footer>
-    <script src="script.js?v=18" defer></script>
+    <script src="script.js?v=19" defer></script>
     <script src="benchmarking.js?v=6" defer></script>
 </body>
 </html>

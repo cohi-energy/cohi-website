@@ -270,6 +270,12 @@ emails it to us. `navigation.js` resolves the app origin at runtime
 (`https://app.cohi.energy` in production); its only setting is the optional
 `GOOGLE_MAPS_API_KEY` for address suggestions.
 
+Before submission, `turnstile.js` reads the public sitekey from
+`GET /api/contact/turnstile`. The app waitlist bundles this same file.
+Cloudflare Managed mode shows a check only when interaction is needed.
+The API owns both keys and enforcement. Keep the secret out of this site.
+See [setup and rollout](https://github.com/cohi-energy/cohi/blob/main/docs/website-contact-form.md#turnstile-setup-and-rollout).
+
 `POST /api/contact/submissions` persists the submission, emails the whole thing
 to the team with `reply_to` set to the visitor, and sends the visitor a branded
 acknowledgement. The handler in `script.js` inspects the response and only shows

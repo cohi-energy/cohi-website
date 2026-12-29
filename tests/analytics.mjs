@@ -277,6 +277,7 @@ async function submitContact(options) {
     message: 'Hello',
   };
   context.document.getElementById = (id) => (id === 'contact-form' ? form : id === 'form-message' ? message : null);
+  context.window.cohiTurnstile = async () => undefined;
   context.FormData = class {
     get(key) {
       return values[key];
