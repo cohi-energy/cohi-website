@@ -198,9 +198,13 @@
                 <option>Portfolio quote</option>
               </select>
             </div>
-            <label class="sf-list" for="message">Building or portfolio
+            <label for="building_address">Building address<span class="required-mark" aria-hidden="true">*</span>
+              <input id="building_address" name="building_address" placeholder="Street address, city, state and ZIP" autocomplete="street-address" maxlength="500" required aria-describedby="building_address-error">
+              <span class="field-error" id="building_address-error" hidden></span>
+            </label>
+            <label class="sf-list" for="message">Building or portfolio details
               <textarea id="message" name="message" rows="2" maxlength="17000" required
-                        placeholder="Paste addresses or describe your buildings" aria-describedby="message-error" autocomplete="off"></textarea>
+                        placeholder="Describe your needs or list additional buildings" aria-describedby="message-error" autocomplete="off"></textarea>
               <span class="field-error" id="message-error" hidden></span>
             </label>
             <div class="sf-contact">
@@ -608,7 +612,7 @@
             </div>
         </div>
     </footer>
-    <script src="script.js?v=17" defer></script>
-    <script src="benchmarking.js?v=4" defer></script>
+    <script src="script.js?v=18" defer></script>
+    <script src="benchmarking.js?v=6" defer></script>
 </body>
 </html>

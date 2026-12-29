@@ -693,13 +693,14 @@
                     </div>
 
                     <div class="form-group address-group">
-                        <label for="building_address">Address</label>
+                        <label for="building_address">Building address<span class="required-mark" aria-hidden="true">*</span></label>
                         <!-- Plain text until script.js turns on Google's address
                              suggestions (it then makes this a combobox). The
                              "Google Maps" line is the attribution Google's
                              Places policies require when its suggestions are
                              shown without a map. -->
-                        <input type="text" id="building_address" name="building_address" placeholder="123 Main St, San Francisco, CA" autocomplete="street-address" maxlength="500">
+                        <input type="text" id="building_address" name="building_address" placeholder="Street address, city, state and ZIP" autocomplete="street-address" maxlength="500" required aria-describedby="building_address-error">
+                        <p class="field-error" id="building_address-error" hidden></p>
                         <div id="address-suggestions-panel" class="address-suggestions" hidden>
                             <ul id="address-suggestions" role="listbox" aria-label="Suggested addresses"></ul>
                             <p class="address-attribution">Google Maps</p>
@@ -760,6 +761,6 @@
         </div>
     </footer>
 
-    <script src="script.js?v=17" defer></script>
+    <script src="script.js?v=18" defer></script>
 </body>
 </html>

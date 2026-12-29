@@ -410,8 +410,7 @@ function trimAttributionUrl(value) {
 // Without a deadline, a connection the API accepts but never answers leaves the
 // button spinning forever and the visitor never sees the email fallback, which
 // defeats the honest-failure property this whole endpoint exists for. Generous
-// relative to the work involved: the response is sent before the two emails are
-// attempted, so the request itself is only a database insert.
+// enough for the parcel check and database insert. Email delivery runs later.
 const CONTACT_SUBMISSION_TIMEOUT_MS = 15000;
 
 // The authoritative submission. Unlike the lead-correlation call above, this is
@@ -441,6 +440,20 @@ async function submitContactForm(submission) {
             throw error;
         }
         if (!response.ok) {
+            // Only a specific API refusal should move someone to the waitlist.
+            // Plain 422s and gateway errors keep the usual failure handling.
+            if (response.status === 422 || response.status === 503) {
+                const body = await response.json?.().catch(() => null);
+                if (response.status === 422 && body?.detail === 'address_incomplete') {
+                    return { incompleteAddress: true };
+                }
+                if (response.status === 422 && body?.detail === 'area_unavailable') {
+                    return { waitlist: true };
+                }
+                if (response.status === 503 && body?.detail === 'address_check_unavailable') {
+                    return { retryAddress: true };
+                }
+            }
             const failure = new Error(`Contact submission failed with status ${response.status}`);
             // A server error cannot prove the row was not stored: a 500 can
             // follow the commit, and a proxy's 502/503/504 looks the same as the
@@ -507,8 +520,7 @@ function recordContactConversion(email) {
 
 // --- field rules ------------------------------------------------------------
 //
-// Name, email and message are required; phone and address are optional (owner
-// decision, 2026-09-27). A phone, when given, must have the shape of a US
+// Only phone is optional. When given, it must have the shape of a US
 // number. The API applies the same rules (packages/api/src/routers/contact.py);
 // checking here only saves the visitor a round trip and says which field to fix.
 const CONTACT_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -554,6 +566,7 @@ const CONTACT_FIELD_RULES = [
     { id: 'name', message: 'Enter your name.', isValid: (value) => value.length > 0 },
     { id: 'email', message: 'Enter a valid email address.', isValid: (value) => CONTACT_EMAIL_PATTERN.test(value) && !EMAIL_REFUSED_CHARACTERS.test(value) && hasValidDomainLabels(value) },
     { id: 'phone', message: 'Enter a 10-digit US phone number.', isValid: (value) => value === '' || isUsPhoneShape(value) },
+    { id: 'building_address', message: 'Enter the building address.', isValid: (value) => value.length > 0 },
     { id: 'message', message: 'Add a short message.', isValid: (value) => value.length > 0 }
 ];
 
@@ -844,7 +857,7 @@ function setupAddressLookup() {
             const place = chosen.prediction.toPlace();
             await place.fetchFields({ fields: ['formattedAddress'] });
             // Only if the visitor has not typed over the pick meanwhile.
-            if (place.formattedAddress && input.value === chosen.text) {
+            if (!input.readOnly && place.formattedAddress && input.value === chosen.text) {
                 input.value = place.formattedAddress;
             }
         } catch (error) {
@@ -919,8 +932,9 @@ if (contactForm) {
         event.preventDefault();
 
         const form = this;
-        const formData = new FormData(form);
         const submitButton = form.querySelector('button[type="submit"]');
+        if (submitButton?.disabled) return;
+        const formData = new FormData(form);
         const originalButtonText = submitButton ? submitButton.innerHTML : '';
 
         const name = (formData.get('name') || '').toString().trim();
@@ -936,7 +950,7 @@ if (contactForm) {
 
         // Every field is checked, so each problem shows at once, and focus
         // goes to the first one. Nothing is sent until they are fixed.
-        const values = { name, email, phone, message };
+        const values = { name, email, phone, building_address: buildingAddress, message };
         const invalid = CONTACT_FIELD_RULES.filter((rule) => !checkContactField(rule, values[rule.id]));
         if (invalid.length > 0) {
             const first = document.getElementById(invalid[0].id);
@@ -964,6 +978,12 @@ if (contactForm) {
             utm: currentUtmProperties()
         };
 
+        // Keep the visible inquiry aligned with the pending response, including
+        // an area redirect. Read-only fields can still receive focus and be copied.
+        const editable = CONTACT_FIELD_RULES.map(rule => document.getElementById(rule.id))
+            .filter(field => field && !field.readOnly);
+        for (const field of editable) field.readOnly = true;
+
         // A filled honeypot needs no special case here: the API drops the
         // submission and answers with a null submission_id, and everything that
         // would enter our lead data is gated on that below. The POST still goes
@@ -988,8 +1008,24 @@ if (contactForm) {
             // pre-signup alias from that row, so a correlation cut off by an
             // early page close costs only the lead_id person property.
             //
-            // Throws on a non-2xx, so nothing below runs for a rejected request.
             const result = await submitContactForm(formSubmission);
+            if (result.incompleteAddress) {
+                showFieldError('building_address', 'Enter the street number and name, city, state and ZIP.');
+                // The quote pages lock all fields while the button is busy.
+                // Let their MutationObserver unlock them before moving focus.
+                if (submitButton) submitButton.disabled = false;
+                await Promise.resolve();
+                document.getElementById('building_address').focus();
+                return;
+            }
+            if (result.waitlist) {
+                window.location.href = `${resolveAppOrigin()}/waitlist?from=contact`;
+                return;
+            }
+            if (result.retryAddress) {
+                showMessage("We couldn't check the building address right now. Please try again or email contact@cohi.energy.", 'error');
+                return;
+            }
 
             // The API answers a dropped submission with 200 and a null
             // submission_id, so that a bot cannot tell it was caught. Only a
@@ -1034,6 +1070,7 @@ if (contactForm) {
                 'error'
             );
         } finally {
+            for (const field of editable) field.readOnly = false;
             if (submitButton) {
                 submitButton.disabled = false;
                 submitButton.innerHTML = originalButtonText;

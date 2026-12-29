@@ -273,7 +273,10 @@ emails it to us. `navigation.js` resolves the app origin at runtime
 `POST /api/contact/submissions` persists the submission, emails the whole thing
 to the team with `reply_to` set to the visitor, and sends the visitor a branded
 acknowledgement. The handler in `script.js` inspects the response and only shows
-success when the app accepted it.
+success when the app accepted it. All three forms require a building address.
+The API checks public parcel data before saving the inquiry. A nonmatch
+redirects to an opt-in waitlist without forwarding any form values. An
+unavailable lookup keeps the form filled for a retry.
 
 This replaced a Google Apps Script Web App that appended a row to a Google
 Sheet. That path sent no mail, silently dropped the phone number, and was posted
@@ -503,11 +506,11 @@ full reference.
 Required fields (marked with a red asterisk):
 - Name
 - Email
+- Building address (typed or selected from suggestions)
 - Message
 
 Optional fields:
 - Phone number (a US number when given)
-- Address (with Google address suggestions; free text is fine too)
 
 Each field is checked when the visitor leaves it and on submit, with its own
 message under it. The rules are in

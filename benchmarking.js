@@ -222,6 +222,7 @@
     const service = find('.sf-select');
     const details = find('.sf-extra');
     const message = find('#message');
+    const primary = find('#building_address');
     const notes = find('.sf-notes');
     const draftKey = 'cohi.draft.' + form.dataset.contactSource;
     const draft = take(draftKey);
@@ -231,28 +232,79 @@
         if (event.persisted) take(draftKey);
     });
     const fromGuide = search && take(handoff);
-    let building;
+    // Keep lookup context separate from editable text across comparison trips.
+    // The same prefill check applies before and after restoring the draft.
+    let building = draft?.building;
     let opener;
     let cancelSearch;
     let selected = draft?.service || 0;
     if (draft) {
-        for (const id of ['name', 'email', 'phone', 'message']) find('#' + id).value = draft[id] || '';
+        for (const id of ['name', 'email', 'phone', 'message', 'building_address']) find('#' + id).value = draft[id] || '';
         notes.value = draft.notes || '';
     }
     if (!message.value.trim() && fromGuide?.address) message.value = fromGuide.address;
 
-    function requestedBuildings() {
-        const typed = message.value.trim();
-        if (!building) return [typed];
-        return typed && typed !== building.address ? [building.address, typed] : [building.address];
+    // Mirror the street spellings in pge.territory_addresses.canonicalize_address
+    // for SF quote context only. The API verifies the complete edited address.
+    const directions = {
+        NORTH: 'N', SOUTH: 'S', EAST: 'E', WEST: 'W',
+        NORTHEAST: 'NE', NORTHWEST: 'NW', SOUTHEAST: 'SE', SOUTHWEST: 'SW',
+    };
+    const suffixes = {
+        STREET: 'ST', AVENUE: 'AVE', BOULEVARD: 'BLVD', ROAD: 'RD', DRIVE: 'DR',
+        LANE: 'LN', COURT: 'CT', CIRCLE: 'CIR', PLACE: 'PL', TERRACE: 'TER',
+        PARKWAY: 'PKWY', HIGHWAY: 'HWY', TRAIL: 'TRL', SQUARE: 'SQ', EXPRESSWAY: 'EXPY',
+    };
+    const directionCodes = new Set(Object.values(directions));
+    const suffixCodes = new Set(Object.values(suffixes));
+    const isDirection = word => directionCodes.has(directions[word] || word);
+    const isSuffix = word => suffixCodes.has(suffixes[word] || word);
+
+    function streetKey(words) {
+        // A direction can be the name itself, as in "100 West St".
+        const first = /^\d+\/\d+$/.test(words[1]) ? 2 : 1;
+        const last = words.length - 1;
+        const trailing = last >= first + 2 && isDirection(words[last]) && isSuffix(words[last - 1]);
+        const suffix = trailing ? last - 1 : last;
+        if (suffix > first && isSuffix(words[suffix])) {
+            words[suffix] = suffixes[words[suffix]] || words[suffix];
+            if (trailing) words[last] = directions[words[last]] || words[last];
+            if (words.slice(first + 1, suffix).some(word => !isDirection(word))) {
+                words[first] = directions[words[first]] || words[first];
+            }
+        }
+        return words.join(' ');
     }
 
-    // Both the portfolio editor and a returning draft need a self-contained
-    // list. A street on its own can be enriched, but two lots can share it.
+    function selectedRecord() {
+        if (!building?.prefill) return null;
+        const format = value => value.toUpperCase().replace(/½/g, ' 1/2').normalize('NFKC')
+            .replace(/⁄/g, '/').replace(/’/g, "'").replace(/\./g, '').trim().split(/[,\s]+/);
+        const street = format(building.address);
+        const edited = format(primary.value);
+        if (streetKey(edited.slice(0, street.length)) !== streetKey(street)) return null;
+        const suffix = edited.slice(street.length).join(' ');
+        // Strip secondary tokens only after the full selected street. Keep the
+        // locality itself intact, including when a floor and suite occur together.
+        const locality = suffix
+            .replace(/(?:^| )(?:FL [0-9]{1,3}|[0-9]+(?:ST|ND|RD|TH) (?:FL|FLOOR))(?= |$)/g, '')
+            .replace(/(?:^| )(?:(?:APT|APARTMENT|SUITE|STE|UNIT|ROOM|RM|FLOOR|BLDG|BUILDING|SPC|SPACE|LOT) #?|#) *[A-Z0-9-]+(?= |$)/g, '')
+            .trim();
+        return /^SAN FRANCISCO (?:CA|CALIFORNIA)(?: [0-9]{5}(?:-[0-9]{4})?)?(?: USA)?$/.test(locality)
+            ? building : null;
+    }
+
+    // Only an explicit portfolio switch turns the selection into editable
+    // list text. Two lots can share the same street address.
     function portfolioText() {
         const text = message.value.trim();
-        if (!building) return text;
-        const { address, apn } = building;
+        const record = selectedRecord();
+        if (!building.prefill) {
+            return ['Original lookup: ' + building.address, text].filter(Boolean).join('\n');
+        }
+        const address = record?.address || primary.value.trim();
+        if (!address) return text;
+        const apn = record?.apn;
         const lines = text ? text.split(/\r?\n/) : [];
         let bare = -1;
         for (const [index, line] of lines.entries()) {
@@ -273,11 +325,11 @@
     // Preserve a draft during an intentional trip to the comparison page.
     find('.sf-comparison').addEventListener('click', event => {
         if (send.disabled) return event.preventDefault();
-        const typed = [find('#name'), find('#email'), find('#phone'), message, notes].some(field => field.value.trim());
+        const typed = [find('#name'), find('#email'), find('#phone'), primary, message, notes].some(field => field.value.trim());
         const openBuildingQuote = building && !form.hidden && !receipt.classList.contains('success');
         if (typed || openBuildingQuote) save(draftKey, {
             name: find('#name').value, email: find('#email').value, phone: find('#phone').value,
-            message: portfolioText(), notes: notes.value, service: service.selectedIndex,
+            building_address: primary.value, building, message: message.value, notes: notes.value, service: service.selectedIndex,
         });
     });
     function setService(index) {
@@ -302,10 +354,10 @@
         clearReceipt();
         if (trigger) opener = trigger;
         panel.hidden = form.hidden = false;
-        find('.sf-list').hidden = Boolean(building) && requestedBuildings().length === 1;
+        find('.sf-list').hidden = Boolean(building) && !message.value.trim();
         setService(index);
         request?.setAttribute('aria-expanded', 'true');
-        const field = building || message.value ? find('#name') : message;
+        const field = primary.value ? find('#name') : primary;
         field.focus({ preventScroll: true });
         (building && panel.offsetHeight < innerHeight - header.offsetHeight - 15 ? panel : form)
             .scrollIntoView({ block: 'start' });
@@ -313,7 +365,7 @@
 
     find('.sf-close').addEventListener('click', () => {
         form.hidden = true;
-        panel.hidden = !building;
+        panel.hidden = !building || result.hidden;
         request?.setAttribute('aria-expanded', 'false');
         const focusTarget = opener?.getClientRects().length ? opener : find('.nav-cta');
         focusTarget.focus();
@@ -357,17 +409,19 @@
     // script.js builds FormData before validation. Keep the editable list
     // separate from the message sent to Cohi, including on failed attempts.
     form.addEventListener('formdata', event => {
-        const [address, description] = requestedBuildings();
-        if (!address) return; // Keep the shared form's required-field check.
+        const description = message.value.trim();
+        if (!building && !description) return; // Direct and portfolio requests require details.
+        const address = primary.value.trim();
         const lines = [service.value + ' requested for ' + address + '.'];
         if (description) lines.push(description);
-        if (building?.apn) lines.push('APN ' + building.apn);
-        if (building?.alias) lines.push('Entered address: ' + building.alias);
-        if (building?.status) lines.push('City record only: ' + building.year + ' · ' + building.status);
+        const record = selectedRecord();
+        if (record?.apn) lines.push('APN ' + record.apn);
+        if (record?.alias) lines.push('Entered address: ' + record.alias);
+        if (record?.status) lines.push('City record only: ' + record.year + ' · ' + record.status);
+        if (building && !building.prefill) lines.push('Original lookup: ' + building.address);
         if (fromGuide) lines.push('Referred from the SF energy comparison.');
         if (notes.value.trim()) lines.push(notes.value.trim());
         event.formData.set('message', lines.join('\n'));
-        if (building?.confirmed) event.formData.set('building_address', building.address);
     });
     form.addEventListener('reset', () => {
         take(draftKey);
@@ -416,7 +470,10 @@
             const address = (official || unlisted) && data.address || query;
             const normalize = value => value.toLowerCase().replace(/[^a-z0-9]/g, '');
             const alias = official && ![address, data.apn || ''].some(value => normalize(query) === normalize(value)) ? query : '';
-            building = { address, action, alias, confirmed, apn: official && data.apn,
+            // Only a returned SF record supplies a street. A query might be
+            // a parcel number. Never copy the last result into a new quote.
+            primary.value = (official || unlisted) && data.address ? data.address + ', San Francisco, CA' : '';
+            building = { address, prefill: primary.value, action, alias, confirmed, apn: official && data.apn,
                 year: data.year, status: confirmed ? data.status : null };
             selected = action ?? 0;
             search.hidden = true;
@@ -441,6 +498,7 @@
             text => { find('.sf-progress').textContent = text; }, show);
         find('.sf-change').addEventListener('click', () => {
             cancelSearch();
+            primary.value = '';
             input.focus();
             input.select();
         });

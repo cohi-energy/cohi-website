@@ -54,6 +54,8 @@ const server = createServer(fontRoot);
         const record = { address: '100 Test St', apn: '0001/002', year: 2025 };
         if (address === '1201 GOLDEN HILL ST') {
           json = { outcome: 'not_listed', address, source_date: '2026-12-14', year: 2025 };
+        } else if (address === '9999/099') {
+          json = { outcome: 'not_found' };
         } else if (['not_found', 'missing_data', 'stale', 'unavailable', 'ambiguous'].includes(address)) {
           json = { outcome: address };
           if (address === 'missing_data') json.records = [{ address: '101 Test St', apn: '0001/003', eui: null }];
@@ -68,6 +70,7 @@ const server = createServer(fontRoot);
             json.records.push({ ...item, year: 2024, eui: 1111, percentile: 100, excluded: true, apn: '0001/003', group: 'All SF buildings' });
           }
         } else {
+          if (address === '0001/004') Object.assign(record, { address: '100 N Test Ave SW', apn: address });
           if (address === 'no-parcel') record.apn = null;
           const status = { '0001/002': 'Violation - Insufficient Data', correction: 'Violation - Insufficient Data', done: 'Complied', exempt: 'Exempt', upcoming: 'Upcoming' };
           json = { outcome: 'matched', ...record, source_date: '2026-12-14', status: status[address] || 'Violation - Did Not Report' };
@@ -132,7 +135,42 @@ const server = createServer(fontRoot);
       await page.evaluate(() => ['700 16px "Plus Jakarta Sans"', '400 16px "Inter"'].every(font => document.fonts.check(font))),
       'The brand fonts are loaded before anything is measured',
     );
-    assert.equal(await page.getByRole('textbox', { name: 'Address', exact: true }).count(), 1, 'The homepage keeps its address field');
+    assert.equal(await page.getByRole('textbox', { name: 'Building address', exact: true }).count(), 1, 'The homepage keeps its address field');
+    // The homepage has no quote panel to lock edits during a slow lookup.
+    const homeAddress = page.locator('#building_address');
+    await page.locator('#name').fill('Test Manager');
+    await page.locator('#email').fill('manager@example.com');
+    await page.locator('#message').fill('Check my property');
+    await homeAddress.fill('100 Test St, San Francisco, CA');
+    const homePath = '**/api/contact/submissions';
+    const homeButton = page.locator('#contact-form button[type=submit]');
+    await page.route('**/waitlist?from=contact', route => route.fulfill({ contentType: 'text/html', body: 'Waitlist' }));
+    for (const detail of ['address_incomplete', 'area_unavailable']) {
+      let respond;
+      const pending = new Promise(resolve => { respond = resolve; });
+      await page.route(homePath, async route => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        await pending;
+        await route.fulfill({ status: 422, headers: { 'Access-Control-Allow-Origin': '*' }, json: { detail } });
+      });
+      const posted = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/contact/submissions'));
+      await homeButton.click();
+      const submitted = (await posted).postDataJSON();
+      await homeAddress.press('End');
+      await homeAddress.press('b');
+      const during = await homeAddress.inputValue();
+      respond();
+      assert.equal(during, submitted.building_address, 'A pending response must refer to the visible address');
+      if (detail === 'address_incomplete') {
+        await page.locator('#building_address-error').waitFor({ state: 'visible' });
+        assert.ok(await homeAddress.isEditable());
+        await homeAddress.fill('200 Test St, San Francisco, CA');
+      } else {
+        await page.waitForURL('**/waitlist?from=contact');
+      }
+      await page.unroute(homePath);
+    }
+    await open(origin);
     const headingStyle = locator => locator.evaluate(el => {
       const style = getComputedStyle(el);
       return Object.fromEntries(['fontFamily', 'fontWeight', 'fontSize', 'letterSpacing', 'lineHeight'].map(key => [key, style[key]]));
@@ -317,7 +355,7 @@ const server = createServer(fontRoot);
     assert.equal(await $('#contact-form:visible').count(), 0);
     assert.equal(submissions.length, 0);
     await click('.sf-request');
-    assert.equal(await $('#contact-form input:visible:not(#reference_code)').count(), 2);
+    assert.equal(await $('#contact-form input:visible:not(#reference_code)').count(), 3);
     assert.equal(await $('#contact-form textarea:visible').count(), 0);
     assert.ok(await $('.sf-result').isVisible());
     assert.equal(await $('#contact-form').evaluate(el => el.previousElementSibling.className), 'sf-result');
@@ -325,6 +363,9 @@ const server = createServer(fontRoot);
     assert.equal(await $('#name').getAttribute('aria-invalid'), 'true');
     assert.ok(await $('#name').evaluate(el => el === document.activeElement));
     assert.equal(submissions.length, 0);
+    const primary = $('#building_address');
+    const buildingAddress = '100 Test St, San Francisco, CA';
+    assert.equal(await primary.inputValue(), buildingAddress);
     const contact = async () => {
       await $('#name').fill('Test Manager');
       await $('#email').fill('manager@example.com');
@@ -333,6 +374,28 @@ const server = createServer(fontRoot);
     await click('.sf-close');
     await click('.sf-request');
     assert.equal(await $('#name').inputValue(), 'Test Manager');
+    const replacement = '200 Sample Ave, Oakland, CA';
+    for (const formatted of [buildingAddress + ' 94110', buildingAddress + ', Suite 200',
+      '100 TEST ST, Suite 200, San Francisco, CA 94110']) {
+      await primary.fill(formatted);
+      const sameBuilding = await $('#contact-form').evaluate(form => new FormData(form).get('message'));
+      assert.ok(sameBuilding.includes('requested for ' + formatted));
+      assert.match(sameBuilding, /APN 0001\/002[\s\S]*Entered address: 77 Side St/);
+    }
+    for (const unit of ['2nd Floor', 'Bldg B Ste 42', 'Room A-3', 'FL 4', 'Space 7']) {
+      await primary.fill('100 Test St, ' + unit + ', San Francisco, CA');
+      const quote = await $('#contact-form').evaluate(form => new FormData(form).get('message'));
+      assert.ok(quote.includes('APN 0001/002') && quote.includes('Entered address: 77 Side St'),
+        'Keep selected parcel and alias with ' + unit);
+    }
+    await primary.fill('100 Test St, Oakland, CA 94601');
+    assert.doesNotMatch(await $('#contact-form').evaluate(form => new FormData(form).get('message')), /APN|City record/);
+    await primary.fill(replacement);
+    const edited = await $('#contact-form').evaluate(form => Object.fromEntries(new FormData(form)));
+    assert.equal(edited.building_address, replacement);
+    assert.ok(edited.message.includes('requested for ' + replacement));
+    assert.doesNotMatch(edited.message, /100 Test|APN|City record|Entered address/);
+    await primary.fill(buildingAddress);
     await capture('quote-390');
     await click('.sf-send');
     await visible('#form-message.error');
@@ -344,7 +407,8 @@ const server = createServer(fontRoot);
     await visible('#form-message.success');
     assert.equal(submissions.length, 2);
     assert.match(submissions.at(-1).message, /Full annual filing.*100 Test St/);
-    assert.equal(submissions.at(-1).building_address, '100 Test St');
+    assert.match(submissions.at(-1).message, /APN 0001\/002/);
+    assert.equal(submissions.at(-1).building_address, buildingAddress);
     assert.equal(submissions.at(-1).source, 'website_contact_form_benchmarking');
     assert.doesNotMatch(submissions.at(-1).page_url, /Side|Test|0001/);
     assert.equal(await $('#email').inputValue(), '');
@@ -382,9 +446,11 @@ const server = createServer(fontRoot);
     }
     await click('.sf-request');
     assert.equal(await text('.sf-kind'), 'Check my building');
+    assert.equal(await primary.inputValue(), '', 'A failed lookup cannot reuse a previous parcel');
+    await primary.fill(buildingAddress);
     await click('.sf-send');
     await visible('#form-message.success');
-    assert.match(submissions.at(-1).message, /Check my building.*not_found[\s\S]*Keep this note/);
+    assert.match(submissions.at(-1).message, /Check my building requested for 100 Test St.*\nOriginal lookup: not_found\nKeep this note/);
     assert.doesNotMatch(submissions.at(-1).message, /2025|0001/);
     for (const file of [sf, ab]) {
       const count = submissions.length;
@@ -395,9 +461,14 @@ const server = createServer(fontRoot);
       await click('.sf-portfolio');
       await $('#message').fill('1 Sample Ave\n2 Sample Ave');
       await click('.sf-send');
+      assert.equal(submissions.length, count, 'A portfolio needs a primary address');
+      assert.equal(await primary.getAttribute('aria-invalid'), 'true');
+      await primary.fill(buildingAddress);
+      await click('.sf-send');
       await visible('#form-message.success');
       assert.equal(submissions.length, count + 1);
-      assert.match(submissions.at(-1).message, /Portfolio quote.*1 Sample Ave\n2 Sample Ave/);
+      assert.equal(submissions.at(-1).building_address, buildingAddress);
+      assert.match(submissions.at(-1).message, /Portfolio quote requested for 100 Test St.*\n1 Sample Ave\n2 Sample Ave/);
       assert.equal(submissions.at(-1).page_url, origin + '/' + file);
       assert.equal(submissions.at(-1).source, file === sf ? 'website_contact_form_benchmarking' :
         'website_contact_form_california_benchmarking');
@@ -507,6 +578,7 @@ const server = createServer(fontRoot);
     await click('.eg-quote');
     await visible('#contact-form');
     await contact();
+    await primary.fill(buildingAddress);
     await click('.sf-send');
     await visible('#form-message.success');
     const inquiry = submissions.at(-1);
@@ -529,14 +601,47 @@ const server = createServer(fontRoot);
     await visible('.eg-controls');
     await click('.eg-help');
     await visible('#contact-form');
-    verify((await $('#message').inputValue()).includes('100 Test St') && await text('.sf-kind') === 'Filing correction',
+    verify(await primary.inputValue() === buildingAddress && await text('.sf-kind') === 'Filing correction',
       'An untouched quote keeps the selected building and service on a comparison round trip');
     assert.equal(await $('#name').inputValue(), '');
+    const quoteMessage = () => $('#contact-form').evaluate(form => new FormData(form).get('message'));
+    await primary.fill('100 Test Street, San Francisco, CA');
+    verify((await quoteMessage()).includes('APN 0001/002'), 'A restored APN survives expanding St to Street');
+    await primary.fill(replacement);
+    const restored = await quoteMessage();
+    verify(restored.includes('requested for ' + replacement) && !/100 Test|0001/.test(restored),
+      'Editing a restored quote replaces its parcel');
+    await primary.fill(buildingAddress);
     await contact();
     await click('.sf-send');
     await visible('#form-message.success');
-    verify(submissions.at(-1).message.includes('Filing correction requested for 100 Test St · APN 0001/002'),
+    verify(submissions.at(-1).message.includes('Filing correction requested for ' + buildingAddress) &&
+      submissions.at(-1).message.includes('APN 0001/002'),
       'A recovered quote sends the parcel selected before comparison');
+
+    await visit(sf);
+    await lookup('0001/004');
+    await click('.sf-request');
+    await primary.fill('100 North Test Avenue Southwest, Apt 9, San Francisco, CA 94110');
+    verify((await quoteMessage()).includes('APN 0001/004'), 'Expanded directions and suffix keep the selected APN');
+    for (const other of ['102 N Test Ave SW', '100 S Test Ave SW', '100 N Test St SW', '100 N Test Ave SE']) {
+      await primary.fill(other + ', San Francisco, CA');
+      assert.doesNotMatch(await quoteMessage(), /APN|City record/);
+    }
+
+    await visit(sf);
+    await lookup('9999/099');
+    await click('.sf-request');
+    await primary.fill(buildingAddress);
+    await click('.sf-comparison');
+    await visible('.eg-controls');
+    await click('.eg-help');
+    await visible('#contact-form');
+    verify((await quoteMessage()).includes('Original lookup: 9999/099'), 'Retain failed APN in a draft');
+    await click('.sf-portfolio');
+    const failedLookup = await quoteMessage();
+    verify(failedLookup.includes('requested for ' + buildingAddress) && failedLookup.includes('Original lookup: 9999/099'),
+      'Retain failed APN as context in a portfolio');
 
     await visit(sf);
     await click('.nav-cta');
@@ -662,8 +767,8 @@ const server = createServer(fontRoot);
     await visible('#form-message.success');
     const portfolio = submissions.at(-1);
     verify(portfolio.message.includes('100 Test St'), 'Portfolio retains the selected address alongside earlier text');
-    verify(portfolio.message.includes('1 Sample Ave\n2 Sample Ave') && !portfolio.building_address,
-      'Portfolio switch sends the saved list without a single building');
+    verify(portfolio.message.includes('1 Sample Ave\n2 Sample Ave') && portfolio.building_address === buildingAddress,
+      'Portfolio switch sends the saved list and the primary address');
 
     await visit(sf);
     await lookup('0001/002');
