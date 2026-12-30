@@ -43,13 +43,12 @@
     function adsPermitted() {
         return permitted() && window.cohiAdsEnabled === true && window.cohiAdsConsent === true;
     }
-    function isReload() {
-        try { return performance.getEntriesByType('navigation')[0]?.type === 'reload'; }
+    function revisiting() {
+        try { return ['reload','back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type); }
         catch { return false; }
     }
-    function continuesVisit() {
+    function fromBenchmarkingPage() {
         try {
-            if (['reload','back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)) return true;
             const previous = new URL(document.referrer);
             return previous.origin === location.origin && pages.has(previous.pathname.replace(/\.html$/, ''));
         } catch { return false; }
@@ -69,10 +68,13 @@
     }
     function initialVisit() {
         if (!permitted()) return null;
-        const data = new URLSearchParams(location.search);
-        const previous = continuesVisit() && load(visitKey);
+        // Reload and history traversal are not new ad clicks. Never rebuild a
+        // withdrawn or expired identifier from a tagged URL in browser history.
+        const returning = revisiting();
+        const data = new URLSearchParams(returning ? '' : location.search);
+        const previous = (returning || fromBenchmarkingPage()) && load(visitKey);
         if (previous && pages.has(previous.landing) &&
-            (isReload() || ![...tags,...clickNames].some(key => data.has(key)))) {
+            ![...tags,...clickNames].some(key => data.has(key))) {
             return previous;
         }
         return {time: Date.now(), landing: here, utm: cleanTags(data),
@@ -113,6 +115,13 @@
     }
     window.addEventListener('cohi-consent-change', fields);
     window.addEventListener('pagehide', fields);
+    window.addEventListener('pageshow', event => {
+        if (!event.persisted) return;
+        // A cached page can predate changes to consent or stages in this tab.
+        const current = load(visitKey);
+        visit = current && pages.has(current.landing) ? current : null;
+        fields();
+    });
 
     async function attempt(form) {
         // This functional key is independent of tracking. The digest never
