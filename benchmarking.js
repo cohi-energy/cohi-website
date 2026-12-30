@@ -174,13 +174,15 @@
             const timeout = setTimeout(() => request.abort(), 15000);
             let data;
             try {
-                const response = await fetch(resolveAppOrigin() + '/api/benchmarking/' + endpoint, {
+                const pendingResponse = fetch(resolveAppOrigin() + '/api/benchmarking/' + endpoint, {
                     method: 'POST',
                     signal: request.signal,
                     cache: 'no-store',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ address }),
                 });
+                window.cohiMeasurement?.stage('lookup_started','address','sent');
+                const response = await pendingResponse;
                 if (response.ok) data = await response.json();
                 else if (response.status === 429) data = { outcome: 'limited' };
                 else if (response.status === 422) data = { outcome: 'invalid' };
@@ -193,7 +195,17 @@
             current = null;
             button.disabled = false;
             progress('');
-            if (input.value.trim() === address) display(data || { outcome: 'unavailable' }, address);
+            if (input.value.trim() !== address) return;
+            display(data || { outcome: 'unavailable' }, address);
+            if (data?.outcome !== 'matched') {
+                const reason = request.signal.aborted ? 'timeout' : data?.outcome || 'unavailable';
+                window.cohiMeasurement?.stage('lookup_outcome','address',reason);
+            }
+            // A short street query can be completed by the city's own match.
+            if (data?.outcome === 'matched') {
+                const street = data.address || (data.records?.length === 1 && data.records[0]?.address);
+                if (street) input.dispatchEvent(new CustomEvent('cohi-address-resolved', { detail: street }));
+            }
         });
         form.hidden = false;
         return () => {
@@ -202,8 +214,8 @@
         };
     }
 
-    // One-use, same-tab handoff. Never put a parcel, address or form field in
-    // an anchor, URL, analytics event or persistent local storage.
+    // One-use, same-tab handoff. Keep this transfer out of URLs, analytics
+    // and persistent storage. Only interest.js handles user-edited street lines.
     function save(key, data) {
         try {
             sessionStorage.setItem(key, JSON.stringify({ expires: Date.now() + 1800000, data }));
@@ -452,6 +464,9 @@
             ? [record.address, !inline && record.apn && 'APN ' + record.apn].filter(Boolean).join(' · ') : '';
         find('.sf-list').hidden = Boolean(building) && !portfolio && !message.value.trim();
         setService(id);
+        if (!send.disabled && form.getClientRects().length) {
+            window.cohiMeasurement?.stage('quote_opened', record?.comparison ? 'comparison' : inline ? 'address' : 'direct', 'ready');
+        }
         request?.setAttribute('aria-expanded', 'true');
         find('.sf-return').textContent = 'Return to my request';
         const field = primary.value ? find('#name') : primary;
@@ -655,6 +670,12 @@
             request.textContent = title;
             result.focus({ preventScroll: true });
             result.scrollIntoView({ block: 'nearest' });
+            if (confirmed || unlisted || (data.outcome === 'missing_data' && data.address)) {
+                window.cohiMeasurement?.stage('building_matched','address','matched');
+            }
+            if (confirmed && !result.hidden && !find('.sf-status').hidden) {
+                window.cohiMeasurement?.stage('status_displayed','address','current');
+            }
         }
         cancelSearch = connectSearch(search, input, 'lookup', clear,
             text => { find('.sf-progress').textContent = text; }, show);

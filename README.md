@@ -298,7 +298,8 @@ The site includes PostHog analytics for user tracking with cross-subdomain suppo
   `COHI_LANDING_PATHS` in `posthog.js` current when adding public pages.
   [PostHog charges the identified event rate](https://posthog.com/docs/data/anonymous-vs-identified-events)
   for these visits even if the visitor never signs in.
-- **Privacy-safe explicit events**: Autocapture and session recording are disabled; heatmaps (clicks, pointer movement and scroll depth) and CTA clicks are on; the contact form's event is recorded by the app server
+- **Form analytics before submission**. `interest.js` can send a completed street line or email to the API for a separate unverified PostHog event. It stays off until the server enables the matching policy version. It never triggers contact delivery. See [website entries](https://github.com/cohi-energy/cohi/blob/main/docs/analytics/website-entries.md). Run the browser command above with `/app/website/tests/interest.cjs` for the synthetic opt-out checks.
+- **Explicit events**: Autocapture and session recording are disabled; heatmaps (clicks, pointer movement and scroll depth) and CTA clicks are on; the contact form's event is recorded by the app server
 - **Privacy signals**: a browser that sends Do Not Track or Global Privacy Control loads no PostHog at all, as in the app; it covers that browser only
 - **Lead/account correlation**: When analytics is allowed, a contact form submission carries the visitor's PostHog ids and then calls the app's lead-correlation endpoint, which returns `lead_id` and an HMAC email hash; the app server, not the browser, sets the email and name on the PostHog person. Correlation must never block the submission.
 

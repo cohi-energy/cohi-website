@@ -351,7 +351,7 @@ function currentUtmProperties() {
     const utm = {};
     ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'].forEach((key) => {
         const value = params.get(key);
-        if (value) {
+        if (params.getAll(key).length === 1 && value && /^[a-z0-9][a-z0-9._ -]{0,99}$/i.test(value)) {
             utm[key] = value;
         }
     });
@@ -373,6 +373,7 @@ async function createLeadCorrelation(email) {
         const response = await fetch(`${appOrigin}/api/analytics/lead-correlation`, {
             method: 'POST',
             mode: 'cors',
+            referrerPolicy: 'no-referrer',
             signal: controller ? controller.signal : undefined,
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -398,12 +399,21 @@ async function createLeadCorrelation(email) {
     }
 }
 
-// The API stores page_url and referrer truncated to 500 characters and rejects
-// anything over 4000. These come straight from the browser and can be far
-// longer (long ad-tracking query strings), so trim here to the stored length
-// rather than let optional attribution metadata cost us the whole lead.
-function trimAttributionUrl(value) {
-    return (value || '').toString().slice(0, 500);
+// A page path is enough to route a quote. A referrer gets its origin only.
+function trimAttributionUrl(value, referrer = false) {
+    try {
+        const url = new URL(value);
+        if (url.protocol !== 'https:' || url.username || url.password || url.port) return '';
+        if (referrer) return url.origin + '/';
+        if (!['cohi.energy', 'www.cohi.energy'].includes(url.hostname)) return '';
+        const path = url.pathname;
+        const allowed = typeof COHI_LANDING_PATHS !== 'undefined' ? COHI_LANDING_PATHS :
+            ['/', '/index.html', '/benchmarking', '/ca-benchmarking', '/california-ab-802-benchmarking',
+                '/benchmarking/ab-802', '/benchmarking/compare', '/benchmarking/guide'];
+        return allowed.includes(path) || allowed.includes(path.replace(/\.html$/, '')) ? url.origin + path : '';
+    } catch {
+        return '';
+    }
 }
 
 // Bounded because this one IS awaited and it holds the submit button disabled.
@@ -429,6 +439,7 @@ async function submitContactForm(submission) {
             response = await fetch(`${appOrigin}/api/contact/submissions`, {
                 method: 'POST',
                 mode: 'cors',
+                referrerPolicy: 'no-referrer',
                 signal: controller ? controller.signal : undefined,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(submission)
@@ -441,6 +452,10 @@ async function submitContactForm(submission) {
             throw error;
         }
         if (!response.ok) {
+            if (submission.receipt_only && response.status === 409) {
+                const body = await response.json?.().catch(() => null);
+                if (body?.detail === 'receipt_not_found') return { receiptMissing: true };
+            }
             // Only a specific API refusal should move someone to the waitlist.
             // Plain 422s and gateway errors keep the usual failure handling.
             if (response.status === 403 || response.status === 422 || response.status === 503) {
@@ -502,7 +517,33 @@ function runAnalytics(label, call) {
 }
 
 function contactAnalyticsAllowed() {
-    return typeof cohiAnalyticsAllowed === 'function' && cohiAnalyticsAllowed();
+    try {
+        return typeof cohiAnalyticsAllowed === 'function' && cohiAnalyticsAllowed() === true &&
+            !(typeof cohiBrowserSendsPrivacySignal === 'function' && cohiBrowserSendsPrivacySignal()) &&
+            !(typeof hasInternalAnalyticsCookie === 'function' && hasInternalAnalyticsCookie());
+    } catch {
+        return false;
+    }
+}
+
+// Recheck privacy preferences for each POST, including after an interactive challenge.
+function contactPayload(inquiry) {
+    const formSubmission = { ...inquiry };
+    if (contactAnalyticsAllowed()) {
+        formSubmission.analytics_allowed = true;
+        formSubmission.referrer = trimAttributionUrl(document.referrer, true);
+        formSubmission.utm = currentUtmProperties();
+        if (window.cohiMeasurement) {
+            runAnalytics('acquisition', () => Object.assign(formSubmission, window.cohiMeasurement.fields()));
+        }
+        if (typeof getPostHogDistinctId === 'function') {
+            formSubmission.posthog_distinct_id = getPostHogDistinctId();
+        }
+        if (typeof getPostHogSessionId === 'function') {
+            formSubmission.posthog_session_id = getPostHogSessionId();
+        }
+    }
+    return formSubmission;
 }
 
 // Everything a recorded lead reports to analytics, after the visitor has been
@@ -981,8 +1022,7 @@ if (contactForm) {
             company_website: companyWebsite,
             source: contactSource,
             page_url: trimAttributionUrl(window.location.href),
-            referrer: trimAttributionUrl(document.referrer),
-            utm: currentUtmProperties()
+            analytics_allowed: false
         };
 
         // Keep the visible inquiry aligned with the pending response, including
@@ -996,25 +1036,11 @@ if (contactForm) {
         // would enter our lead data is gated on that below. The POST still goes
         // out, so the server keeps logging the trap and applying its rate limit.
         try {
-            if (!companyWebsite) {
-                const container = document.getElementById('contact-verification');
+            if (!companyWebsite && window.cohiMeasurement) {
                 try {
-                    const token = await window.cohiTurnstile(resolveAppOrigin() + '/api', 'contact', container);
-                    if (token) formSubmission.turnstile_token = token;
-                } catch {
-                    showMessage(VERIFICATION_RETRY, 'error');
-                    return;
-                }
+                    formSubmission.attempt_id = await window.cohiMeasurement.attempt(formSubmission);
+                } catch { /* Optional browser storage or crypto unavailable. */ }
             }
-            if (contactAnalyticsAllowed()) {
-                if (typeof getPostHogDistinctId === 'function') {
-                    formSubmission.posthog_distinct_id = getPostHogDistinctId();
-                }
-                if (typeof getPostHogSessionId === 'function') {
-                    formSubmission.posthog_session_id = getPostHogSessionId();
-                }
-            }
-
             // The submission goes FIRST. Correlating before it would leave a
             // lead record and PostHog person properties behind for a submission
             // that was never accepted, which happens deterministically on
@@ -1024,8 +1050,34 @@ if (contactForm) {
             // PostHog ids itself, and the identity backfill builds the
             // pre-signup alias from that row, so a correlation cut off by an
             // early page close costs only the lead_id person property.
-            //
-            const result = await submitContactForm(formSubmission);
+            const key = formSubmission.attempt_id;
+            let result;
+            if (key && window.cohiMeasurement?.isPending?.(key)) {
+                result = await submitContactForm({ ...contactPayload(formSubmission), receipt_only: true });
+            }
+            if (!result || result.receiptMissing) {
+                if (!companyWebsite) {
+                    const container = document.getElementById('contact-verification');
+                    try {
+                        const token = await window.cohiTurnstile(resolveAppOrigin() + '/api', 'contact', container);
+                        if (token) formSubmission.turnstile_token = token;
+                    } catch {
+                        showMessage(VERIFICATION_RETRY, 'error');
+                        return;
+                    }
+                }
+                const payload = contactPayload(formSubmission);
+                // Keep the key pending across navigation, a lost reply or a server
+                // error. A definite refusal needs a normal verified resubmission.
+                if (key) window.cohiMeasurement?.setPending?.(key, true);
+                try {
+                    result = await submitContactForm(payload);
+                } catch (error) {
+                    if (key && !error.unconfirmed) window.cohiMeasurement?.setPending?.(key, false);
+                    throw error;
+                }
+                if (key) window.cohiMeasurement?.setPending?.(key, false);
+            }
             if (result.retryVerification) {
                 showMessage(VERIFICATION_RETRY, 'error');
                 return;
@@ -1075,6 +1127,7 @@ if (contactForm) {
             // confirmation with "could not submit" for a stored lead.
             if (recorded) {
                 try {
+                    runAnalytics('accepted quote', () => window.cohiMeasurement?.complete(result));
                     recordContactConversion(email);
                 } catch (analyticsError) {
                     console.error('Contact analytics error:', analyticsError);

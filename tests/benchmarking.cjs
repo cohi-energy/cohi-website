@@ -582,7 +582,9 @@ const server = createServer(fontRoot);
     await click('.sf-send');
     await visible('#form-message.error');
     assert.equal(submissions.length, 1);
-    assert.equal(submissions[0].page_url, origin + '/benchmarking');
+    // Development hosts never enter acquisition data. The isolated contact
+    // tests verify each allowlisted https://cohi.energy service path.
+    assert.equal(submissions[0].page_url, '');
     assert.equal(await $('#email').inputValue(), 'manager@example.com');
     acceptSubmission = true;
     await click('.sf-send');
@@ -668,7 +670,7 @@ const server = createServer(fontRoot);
       assert.equal(submissions.length, count + 1);
       assert.equal(submissions.at(-1).building_address, buildingAddress);
       assert.match(submissions.at(-1).message, /Portfolio quote requested for 100 Test St.*\n1 Sample Ave\n2 Sample Ave/);
-      assert.equal(submissions.at(-1).page_url, origin + '/' + file);
+      assert.equal(submissions.at(-1).page_url, '', 'No local origins or campaign tokens');
       assert.equal(submissions.at(-1).source, file === sf ? 'website_contact_form_benchmarking' :
         'website_contact_form_california_benchmarking');
     }

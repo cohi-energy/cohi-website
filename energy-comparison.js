@@ -95,6 +95,7 @@
     }
     function choose(record, latest) {
         clearChoices();
+        if (record?.address && record?.apn) window.cohiMeasurement?.stage('building_matched','address','matched');
         // A direct reporting ID can identify one of several records at the same address.
         const identity = record?.address ? { address: record.address, apn: record.apn } : null;
         if (!record || !Number.isFinite(record.eui) || !Number.isFinite(record.percentile)) {

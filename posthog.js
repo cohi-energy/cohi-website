@@ -44,6 +44,7 @@ function cohiBrowserSendsPrivacySignal() {
 var COHI_LANDING_PATHS = [
     '/', '/index.html', '/benchmarking', '/benchmarking.html',
     '/ca-benchmarking', '/ca-benchmarking.html', '/benchmarking/',
+    '/energy-benchmarking', '/energy-benchmarking.html',
     '/benchmarking/compare', '/benchmarking/compare.html',
     '/benchmarking/ab-802', '/benchmarking/ab-802.html',
     '/benchmarking/guide', '/benchmarking/guide.html',
@@ -130,12 +131,37 @@ function landingClickIds(event) {
     return initial;
 }
 
+// A paid click belongs only in the dedicated consent-gated request field.
+function scrubBenchmarkingProperties(properties) {
+    if (!properties) return;
+    for (const key of Object.keys(properties)) {
+        const name = key.replace(/^\$initial_/, '').replace(/^\$/, '');
+        if (Object.hasOwn(AD_CLICK_IDS, name.toLowerCase())) {
+            delete properties[key];
+        } else if (name === 'current_url' || name === 'referrer') {
+            if (properties[key] === '$direct') continue;
+            try {
+                const url = new URL(properties[key]);
+                if (url.protocol !== 'https:' || url.username || url.password) throw Error();
+                if (name === 'referrer') properties[key] = url.origin + '/';
+                else if (COHI_POSTHOG_HOSTS.includes(url.host) && COHI_LANDING_PATHS.includes(url.pathname)) {
+                    properties[key] = url.origin + url.pathname;
+                } else delete properties[key];
+            } catch { delete properties[key]; }
+        }
+    }
+}
+
 function scrubInitialVisit(event) {
     if (!event) return event;
-    var initial = landingClickIds(event);
+    var benchmarking = /benchmarking/.test(location.pathname);
+    var initial = benchmarking ? {} : landingClickIds(event);
     var properties = event.properties;
     [properties, event.$set, event.$set_once, properties && properties.$set, properties && properties.$set_once]
-        .forEach(scrubInitialProperties);
+        .forEach(function (bag) {
+            scrubInitialProperties(bag);
+            if (benchmarking) scrubBenchmarkingProperties(bag);
+        });
     if (event.$set_once) Object.assign(event.$set_once, initial);
     return event;
 }
@@ -190,6 +216,8 @@ function scrubInitialVisit(event) {
                 ph.unregister('internal_source');
                 ph.unregister('internal_marker_version');
             }
+            // Let the loader replace its queue with the initialized SDK first.
+            Promise.resolve().then(() => window.dispatchEvent?.(new Event('cohi-analytics-ready')));
         }
     });
     cohiPostHogStarted = true;
@@ -202,7 +230,8 @@ function cohiAnalyticsAllowed() {
         return false;
     }
     try {
-        return !(posthog.has_opted_out_capturing && posthog.has_opted_out_capturing());
+        // The loader stub returns undefined until it reads the saved opt-out.
+        return posthog.has_opted_out_capturing?.() === false;
     } catch {
         return false;
     }
