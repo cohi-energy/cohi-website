@@ -1,233 +1,26 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>San Francisco Energy Benchmarking Ordinance: How to File | Cohi</title>
-    <meta name="description" content="How to file under the San Francisco energy benchmarking ordinance: which buildings are covered, the May 1 deadline, the official steps and common fixes.">
-    <link rel="canonical" href="https://cohi.energy/sf-benchmarking-guide">
-    <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#faf8f1">
-    <meta property="og:type" content="article">
-    <meta property="og:url" content="https://cohi.energy/sf-benchmarking-guide">
-    <meta property="og:site_name" content="Cohi">
-    <meta property="og:title" content="San Francisco Energy Benchmarking Ordinance: How to File | Cohi">
-    <meta property="og:description" content="How to file under the San Francisco energy benchmarking ordinance: which buildings are covered, the May 1 deadline, the official steps and common fixes.">
-    <meta property="og:image" content="https://cohi.energy/assets/og-image.png">
-    <meta property="og:image:width" content="1200">
-    <meta property="og:image:height" content="630">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="San Francisco Energy Benchmarking Ordinance: How to File | Cohi">
-    <meta name="twitter:description" content="How to file under the San Francisco energy benchmarking ordinance: which buildings are covered, the May 1 deadline, the official steps and common fixes.">
-    <meta name="twitter:image" content="https://cohi.energy/assets/og-image.png">
-    <script>
-        // Normalize the .html address before tracking without losing the query or fragment.
-        if (location.pathname === '/sf-benchmarking-guide.html') {
-            history.replaceState(history.state, '', '/sf-benchmarking-guide' + location.search + location.hash);
-        }
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600;700&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/svg+xml" href="assets/brand/favicon.svg">
-    <link rel="stylesheet" href="assets/brand/brand.css">
-    <link rel="stylesheet" href="styles.css?v=101">
-    <link rel="stylesheet" href="benchmarking-guide.css?v=1">
-    <script src="config.js" defer></script>
-    <script src="posthog.js" defer></script>
-    <script src="navigation.js" defer></script>
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "Article",
-          "@id": "https://cohi.energy/sf-benchmarking-guide#article",
-          "headline": "How to file under San Francisco’s energy benchmarking ordinance",
-          "description": "How to file under the San Francisco energy benchmarking ordinance: which buildings are covered, the May 1 deadline, the official steps and common fixes.",
-          "url": "https://cohi.energy/sf-benchmarking-guide",
-          "mainEntityOfPage": "https://cohi.energy/sf-benchmarking-guide",
-          "image": "https://cohi.energy/assets/og-image.png",
-          "inLanguage": "en-US",
-          "datePublished": "2026-12-03",
-          "dateModified": "2026-12-03",
-          "about": {
-            "@type": "Legislation",
-            "name": "San Francisco Existing Buildings Energy Performance Ordinance",
-            "url": "https://www.sfenvironment.org/san-franciscos-existing-buildings-ordinance"
-          },
-          "author": {
-            "@type": "Organization",
-            "@id": "https://cohi.energy/#organization",
-            "name": "Cohi",
-            "url": "https://cohi.energy/"
-          },
-          "publisher": {
-            "@type": "Organization",
-            "@id": "https://cohi.energy/#organization",
-            "name": "Cohi",
-            "url": "https://cohi.energy/",
-            "logo": "https://cohi.energy/assets/cohi-logo.png"
-          }
-        },
-        {
-          "@type": "BreadcrumbList",
-          "itemListElement": [
-            {
-              "@type": "ListItem",
-              "position": 1,
-              "name": "Home",
-              "item": "https://cohi.energy/"
-            },
-            {
-              "@type": "ListItem",
-              "position": 2,
-              "name": "San Francisco Energy Benchmarking Services",
-              "item": "https://cohi.energy/benchmarking"
-            },
-            {
-              "@type": "ListItem",
-              "position": 3,
-              "name": "How to file under San Francisco’s energy benchmarking ordinance",
-              "item": "https://cohi.energy/sf-benchmarking-guide"
-            }
-          ]
-        }
-      ]
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Free SF filing guide | Cohi Energy</title>
+  <link rel="canonical" href="https://cohi.energy/benchmarking/guide">
+  <script>
+    const target = new URL('/benchmarking/guide', location.origin);
+    if (!navigator.globalPrivacyControl && ![navigator.doNotTrack, window.doNotTrack].some(v => v === '1' || v === 'yes')) {
+      const data = new URLSearchParams(location.search);
+      for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+        const value = data.get(key);
+        if (value && /^[A-Za-z0-9._-]{1,100}$/.test(value)) target.searchParams.set(key, value);
+      }
     }
-    </script>
+    if (/^#[a-zA-Z0-9_-]+(?:[?]service=(?:listing|correction|annual))?$/.test(location.hash)) target.hash = location.hash;
+    location.replace(target.href);
+  </script>
+  <style>body{font:1.15rem/1.65 system-ui;margin:8vh auto;max-width:34em;padding:1rem}li:target{font-weight:bold}</style>
 </head>
-<body class="benchmark-page">
-    <a class="bm-skip" href="#main">Skip to content</a>
-    <header class="site-header">
-        <div class="nav-shell">
-            <a href="/" class="brand" aria-label="COHI ENERGY home" data-auth-aware-home-link>
-                <img src="assets/brand/brand-lockup-dark.svg" alt="COHI ENERGY" class="brand-lockup-img">
-            </a>
-            <nav class="site-nav" id="site-nav" aria-label="Primary">
-                <a href="/#bill-story">How it works</a>
-                <a href="/#plans">Who it's for</a>
-                <a href="benchmarking">Benchmarking</a>
-                <a href="benchmarking#benchmarking-faq">FAQ</a>
-                <a href="benchmarking#benchmarking-contact">Contact</a>
-            </nav>
-            <a href="benchmarking#benchmarking-contact" class="nav-cta"
-               data-cta-destination="contact_form" data-cta-location="sticky_nav">Get a quote</a>
-            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
-                <span class="nav-toggle-bar" aria-hidden="true"></span>
-                <span class="nav-toggle-bar" aria-hidden="true"></span>
-                <span class="nav-toggle-bar" aria-hidden="true"></span>
-            </button>
-        </div>
-    </header>
-
-    <main id="main">
-        <section class="hero bm-hero" aria-labelledby="guide-title">
-            <div class="container bm-guide-column">
-                <p class="bm-guide-kicker"><a class="bm-text-link" href="benchmarking">San Francisco energy benchmarking</a> &middot; Filing guide</p>
-                <h1 class="hero-title" id="guide-title">How to file under San Francisco&rsquo;s energy benchmarking ordinance</h1>
-                <p class="hero-copy">San Francisco&rsquo;s Existing Buildings Energy Performance Ordinance asks the owners of larger buildings to benchmark their energy use each year in ENERGY STAR Portfolio Manager and report it to SF Environment. This guide follows the city&rsquo;s own filing instructions, step by step.</p>
-                <p class="bm-guide-due">Next deadline <strong>May 1, 2027</strong> <span>for the 2026 benchmark</span></p>
-                <div class="hero-actions">
-                    <a class="btn btn-primary" href="benchmarking#benchmarking-contact"
-                       data-cta-destination="contact_form" data-cta-location="guide_hero">Get an SF benchmarking quote</a>
-                </div>
-            </div>
-        </section>
-
-        <section class="container bm-guide-column bm-guide-section" id="who-files" aria-labelledby="who-title">
-            <h2 class="process-title" id="who-title">Which buildings must file</h2>
-            <p class="process-lead">SF Environment lists two kinds of covered building:</p>
-            <dl class="bm-facts">
-                <div><dt>Nonresidential, heated or cooled space</dt><dd>10,000+<span> sq ft</span></dd></div>
-                <div><dt>Multifamily residential, heated or cooled space</dt><dd>50,000+<span> sq ft</span></dd></div>
-            </dl>
-            <p class="process-lead">The city&rsquo;s FAQ confirms that condominium buildings of 50,000 square feet or more file too, and so do mixed-use buildings of that size with 16 or fewer residential utility accounts. The ordinance does not apply to a building with less than 10,000 square feet of conditioned space, or one that averaged less than one person on site during its typical operating hours over the prior year. An exemption may also cover a year after a sale that leaves its data impossible to obtain, or after a tenant who bought energy directly from the utility moves out. In each of these cases the owner applies to SF Environment for an exemption. <a class="bm-text-link" href="https://www.sfenvironment.org/benchmarking-faq">See the exemptions in the FAQ</a>.</p>
-            <p class="process-lead">To check a building&rsquo;s status by reporting year, use the <a class="bm-text-link" href="https://www.sfenvironment.org/ebo-compliance-lookup">official SF EBO compliance lookup</a>.</p>
-        </section>
-
-        <section class="container bm-guide-column bm-guide-section" id="deadline" aria-labelledby="deadline-title">
-            <h2 class="process-title" id="deadline-title">When the benchmark is due</h2>
-            <p class="process-lead">SF Environment sets the deadline at May 1 each year, for the calendar year before: the 2025 benchmark was due May 1, 2026, so the 2026 benchmark, covering January 1 to December 31, 2026, is due May 1, 2027.</p>
-            <p class="process-lead">The city does not grant extensions. Each building has either complied, not complied or qualified for an exemption, and its compliance status is public record on DataSF. The filing instructions keep a report link for each past year back to 2019, beside the current year&rsquo;s.</p>
-        </section>
-
-        <section class="container bm-guide-column bm-guide-section" id="steps" aria-labelledby="steps-title">
-            <h2 class="process-title" id="steps-title">How to file, step by step</h2>
-            <p class="process-lead">These steps follow <a class="bm-text-link" href="https://www.sfenvironment.org/energy-benchmarking-compliance-san-francisco">SF Environment&rsquo;s filing instructions</a>. If the building already has an up to date Portfolio Manager property, start at step 5.</p>
-            <ol class="bm-workflow">
-                <li class="plan-card"><h3 class="plan-card-title">Add the building to PG&amp;E&rsquo;s portal</h3><p class="plan-card-copy">Register in <a class="bm-text-link" href="https://www.pge.com/benchmarking">PG&amp;E&rsquo;s Building Benchmarking Portal</a> and add the building. Where the SFPUC supplies the building, also request the SFPUC&rsquo;s data by email, at the address given in SF Environment&rsquo;s <a class="bm-text-link" href="https://www.sfenvironment.org/energy-benchmarking-compliance-san-francisco">filing instructions</a>.</p></li>
-                <li class="plan-card"><h3 class="plan-card-title">Create the property in Portfolio Manager</h3><p class="plan-card-copy">Register in <a class="bm-text-link" href="https://www.energystar.gov/benchmark">ENERGY STAR Portfolio Manager</a> and describe the entire building: common and tenant spaces, every energy meter including tenants&rsquo; meters, and any energy generated on site.</p></li>
-                <li class="plan-card"><h3 class="plan-card-title">Add a full year of energy data</h3><p class="plan-card-copy">PG&amp;E can send the meters&rsquo; data to Portfolio Manager for free, which the city recommends over typing in bills. The data must cover January 1 through December 31; because meters are often not read on the first or last day of the month, that can take 13 months of bills.</p></li>
-                <li class="plan-card"><h3 class="plan-card-title">Enter the San Francisco Building ID</h3><p class="plan-card-copy">The ID is the Assessor Parcel Number (block and lot). Find it on the <a class="bm-text-link" href="https://sfplanninggis.org/pim/">SF Property Information Map</a> and enter it in the property&rsquo;s San Francisco Building ID field. For a building on several parcels, enter every APN, separated by a space.</p></li>
-                <li class="plan-card"><h3 class="plan-card-title">Open the report for the year</h3><p class="plan-card-copy">Each reporting year has its own report link on the filing instructions page. Open the one for the year you are filing. A report added earlier is under Reporting, Respond to Data Request.</p></li>
-                <li class="plan-card"><h3 class="plan-card-title">Check the data</h3><p class="plan-card-copy">Generate the response preview and fix every alert: SF Environment follows up on a submittal with errors or alerts, which delays approval. Confirm the square footage, that the energy data is complete, and that the Building ID holds the APN.</p></li>
-                <li class="plan-card"><h3 class="plan-card-title">Send it to SF Environment</h3><p class="plan-card-copy">From the Reporting tab choose Send Response, e-sign it, then Send Data. ENERGY STAR emails a confirmation that the report was sent. After its review, SF Environment emails a Confirmation of Energy Benchmark Summary with a compliance summary, or says what is still needed.</p></li>
-            </ol>
-        </section>
-
-        <section class="container bm-guide-column bm-guide-section" id="sent-back" aria-labelledby="sent-back-title">
-            <h2 class="process-title" id="sent-back-title">Why a benchmark is sent back</h2>
-            <p class="process-lead">The city&rsquo;s FAQ names these causes and the fix for each:</p>
-            <ul class="bm-guide-list">
-                <li><strong>Temporary values.</strong> A property use detail, such as gross floor area or the number of computers on the main shift, is marked as a temporary value, or its start date leaves part of the reporting year without a value. Correct it with actual values and resubmit.</li>
-                <li><strong>Default values.</strong> SF Environment accepts only actual values. Uncheck each &ldquo;Use a default&rdquo; box, enter the building&rsquo;s real details and resubmit.</li>
-                <li><strong>Less than 12 months of data.</strong> Make sure the data covers every day from January 1 through December 31, then resubmit.</li>
-                <li><strong>A site EUI or ENERGY STAR score outside typical bounds.</strong> Check the square footage and look for a missing meter. If everything is right, email SF Environment to confirm it.</li>
-            </ul>
-            <p class="process-lead"><a class="bm-text-link" href="https://www.sfenvironment.org/benchmarking-faq">Read the fixes in the benchmarking FAQ</a>.</p>
-        </section>
-
-        <section class="container bm-guide-column bm-guide-section" id="related" aria-labelledby="related-title">
-            <h2 class="process-title" id="related-title">Related obligations</h2>
-            <ul class="bm-guide-list">
-                <li><strong>Energy audit.</strong> A nonresidential building also needs an energy audit by a qualified professional every five years. SF Environment accepts a <a class="bm-text-link" href="https://www.sfenvironment.org/strategic-decarbonization-assessment-sda">Strategic Decarbonization Assessment</a> as an option for that audit requirement.</li>
-                <li><strong>Renewable electricity.</strong> A commercial building of 50,000 gross square feet or more must get all its electricity from renewable sources, phased in by size, with the last group by the end of 2030. SF Environment names CleanPowerSF SuperGreen, SFPUC Hetch Hetchy Power and PG&amp;E&rsquo;s Solar Choice program as the easiest ways to comply. Multifamily and mixed-use residential buildings are not covered. <a class="bm-text-link" href="https://www.sfenvironment.org/100-renewable-electricity-commercial-buildings-ordinance">Read the renewable electricity rules</a>.</li>
-                <li><strong>California AB 802.</strong> A benchmark that San Francisco accepts also fulfills the state&rsquo;s reporting requirement; a report sent only to the California Energy Commission does not satisfy the city. See <a class="bm-text-link" href="ca-benchmarking">how AB 802 applies to San Francisco buildings</a>.</li>
-            </ul>
-        </section>
-
-        <section class="bm-guide-help" id="guide-help" aria-labelledby="help-title">
-            <div class="bm-explainer container">
-                <div>
-                    <h2 class="process-title" id="help-title">Or have Cohi file it.</h2>
-                </div>
-                <div>
-                    <p class="process-lead">Cohi prepares and submits San Francisco benchmarks for owners, HOAs and property managers, then follows up with SF Environment on their status.</p>
-                    <p class="bm-band-action"><a class="btn bm-band-cta" href="benchmarking#benchmarking-contact"
-                       data-cta-destination="contact_form" data-cta-location="guide_help_quote">Get an SF benchmarking quote</a></p>
-                    <p class="process-lead">Prefer to talk? Call <a class="bm-text-link" href="tel:+14153790018"
-                       data-cta-destination="phone" data-cta-location="guide_help_phone">(415) 379-0018</a>.</p>
-                </div>
-            </div>
-        </section>
-
-        <aside class="bm-sources container" aria-label="Official sources">
-            <p>Program guidance reviewed <time datetime="2026-12-03">December 3, 2026</time>.</p>
-            <ul>
-                <li><a href="https://www.sfenvironment.org/san-franciscos-existing-buildings-ordinance">SF Environment: ordinance overview</a></li>
-                <li><a href="https://www.sfenvironment.org/existing-buildings-energy-performance-ordinance">SF Environment: building ordinance</a></li>
-                <li><a href="https://www.sfenvironment.org/energy-benchmarking-compliance-san-francisco">SF Environment: filing instructions</a></li>
-                <li><a href="https://www.sfenvironment.org/benchmarking-faq">SF Environment: benchmarking FAQ</a></li>
-                <li><a href="https://www.sfenvironment.org/100-renewable-electricity-commercial-buildings-ordinance">SF Environment: renewable electricity</a></li>
-                <li><a href="https://www.sfenvironment.org/strategic-decarbonization-assessment-sda">SF Environment: decarbonization assessment</a></li>
-            </ul>
-        </aside>
-    </main>
-
-    <footer class="site-footer">
-        <div class="container footer-layout">
-            <div class="footer-brand-group">
-                <p class="footer-brand"><img src="assets/brand/brand-lockup-light.svg" alt="COHI ENERGY" class="brand-lockup-img"></p>
-            </div>
-            <div class="footer-contact" aria-label="Contact details">
-                <a class="footer-mail" href="mailto:contact@cohi.energy">contact@cohi.energy</a>
-                <a class="footer-phone" href="tel:+14153790018"
-                   data-cta-destination="phone" data-cta-location="footer_phone">(415) 379-0018</a>
-                <a class="footer-legal" href="https://app.cohi.energy/privacy">Privacy policy</a>
-            </div>
-        </div>
-    </footer>
-    <script src="script.js?v=20" defer></script>
+<body>
+  <p><a href="/benchmarking/guide">Continue to Free SF filing guide</a></p><noscript><ul><li id="who-files"><a href="/benchmarking/guide#who-files">Building coverage</a></li><li id="deadline"><a href="/benchmarking/guide#deadline">Deadlines</a></li><li id="sent-back"><a href="/benchmarking/guide#sent-back">Correct a report</a></li><li id="steps"><a href="/benchmarking/guide#steps">All chapters</a></li><li id="related"><a href="/benchmarking/guide#related">Related requirements</a></li><li id="guide-help"><a href="/benchmarking/guide#guide-help">Filing help</a></li></ul></noscript>
 </body>
 </html>

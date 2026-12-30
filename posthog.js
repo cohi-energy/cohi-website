@@ -46,6 +46,7 @@ var COHI_LANDING_PATHS = [
     '/ca-benchmarking', '/ca-benchmarking.html', '/benchmarking/',
     '/benchmarking/compare', '/benchmarking/compare.html',
     '/benchmarking/ab-802', '/benchmarking/ab-802.html',
+    '/benchmarking/guide', '/benchmarking/guide.html',
     '/california-ab-802-benchmarking', '/california-ab-802-benchmarking.html'
 ];
 

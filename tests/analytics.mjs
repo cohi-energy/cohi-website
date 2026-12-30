@@ -109,6 +109,7 @@ for (const hostname of ['cohi.energy', 'www.cohi.energy']) {
     '/ca-benchmarking', '/ca-benchmarking.html', '/california-ab-802-benchmarking.html',
     '/benchmarking/ab-802', '/benchmarking/ab-802.html', '/benchmarking/',
     '/benchmarking/compare', '/benchmarking/compare.html',
+    '/benchmarking/guide', '/benchmarking/guide.html',
   ]) {
     const initial = { $initial_current_url: `https://${hostname}${path}`, $initial_pathname: path };
     assert.deepEqual(outgoing({ event: '$pageview', $set_once: { ...initial } }).$set_once, initial);

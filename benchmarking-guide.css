@@ -1,14 +1,9 @@
-/* The San Francisco filing guide and the not-found page. Both are one readable
-   column under the shared header. Typography, cards, buttons and the hero come
-   from styles.css, as on the homepage. */
+/* Keep the 404 hero independent of the main benchmarking layout. */
 .benchmark-page .bm-skip { position: fixed; top: -5rem; left: 1rem; z-index: 100; background: var(--surface-strong); color: var(--primary-pressed); padding: .75rem 1rem; }
 .benchmark-page .bm-skip:focus { top: .75rem; }
 /* --primary-hover is 6.9:1 on the card; --primary sits at the 4.5:1 floor. */
 .benchmark-page .bm-text-link { color: var(--primary-hover); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
 .benchmark-page .bm-text-link:hover { color: var(--primary-pressed); }
-/* Keep a last word from sitting alone under a section heading. */
-.benchmark-page .process-title { text-wrap: balance; }
-
 .benchmark-page .bm-hero { min-height: 0; padding: 8.5rem 0 1.5rem; overflow: visible; }
 /* Above the hero's frosted layer (styles.css), or the copy reads as blurred. */
 .benchmark-page .bm-hero > .container { position: relative; z-index: 1; }
@@ -17,56 +12,6 @@
 .benchmark-page .bm-hero .hero-actions { justify-content: flex-start; }
 
 .benchmark-page .bm-guide-column { max-width: 50rem; }
-.benchmark-page .bm-guide-kicker { margin-bottom: 1rem; font-size: .9rem; color: var(--text-soft); }
-.benchmark-page .bm-guide-due { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin-bottom: 1.75rem; padding: .9rem 1.25rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-strong); font-size: .9rem; color: var(--text-soft); }
-.benchmark-page .bm-guide-due strong { font-family: var(--font-data); font-size: 1.5rem; font-weight: 500; color: var(--primary-hover); }
-.benchmark-page .bm-guide-section { padding-top: 2.5rem; padding-bottom: .5rem; }
-.benchmark-page .bm-guide-section .process-title { max-width: none; font-size: clamp(1.6rem, 2.6vw, 2.2rem); }
-.benchmark-page .bm-guide-section .process-lead { max-width: none; }
-
-.benchmark-page .bm-facts { display: grid; width: 100%; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin: 0 0 1.5rem; }
-/* Values sit on one baseline even when a label wraps. */
-.benchmark-page .bm-facts > div { display: flex; flex-direction: column; justify-content: space-between; padding: 1.25rem 0 1.25rem 1.25rem; }
-.benchmark-page .bm-facts > div:first-child { padding-left: 0; }
-.benchmark-page .bm-facts > div + div { border-left: 1px solid var(--border); }
-.benchmark-page .bm-facts dt { font-size: .875rem; color: var(--text-soft); margin-bottom: .5rem; }
-.benchmark-page .bm-facts dd { font-family: var(--font-data); font-size: 1.9rem; font-weight: 500; line-height: 1.2; letter-spacing: -.04em; }
-.benchmark-page .bm-facts dd span { font-size: .875rem; letter-spacing: 0; white-space: nowrap; }
-
-.benchmark-page .bm-workflow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; list-style: none; padding: 0; margin: 0 0 1.5rem; counter-reset: bm-step; }
-/* The card lifts its children above its grain layer; a pseudo-element needs the same. */
-.benchmark-page .bm-workflow .plan-card::before { counter-increment: bm-step; content: counter(bm-step, decimal-leading-zero); position: relative; z-index: 1; font-family: var(--font-data); font-size: .875rem; font-weight: 500; letter-spacing: .08em; color: var(--primary-hover); margin-bottom: .5rem; }
-.benchmark-page .bm-workflow .plan-card { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.benchmark-page .bm-workflow .plan-card-copy { max-width: none; margin-bottom: 0; }
-
-.benchmark-page .bm-guide-list { margin: 0 0 1.5rem; padding-left: 1.25rem; color: var(--text-soft); line-height: 1.6; }
-.benchmark-page .bm-guide-list li + li { margin-top: .75rem; }
-.benchmark-page .bm-guide-list strong { color: var(--text); font-weight: 600; }
-
-/* The closing dark band, with a light quote button in the band's own ink
-   (9.7:1), warming to the band links' hover colour. */
-.benchmark-page .bm-guide-help { margin-top: 3rem; padding-top: 4rem; padding-bottom: 4.5rem; background: var(--primary-pressed); color: var(--text-inverted); }
-.benchmark-page .bm-guide-help .process-title,
-.benchmark-page .bm-guide-help .process-lead,
-.benchmark-page .bm-guide-help .bm-text-link { color: var(--text-inverted); }
-.benchmark-page .bm-guide-help .bm-text-link:hover { color: var(--pastel-yellow); }
-.benchmark-page .bm-guide-help .bm-text-link:focus-visible { outline-color: var(--text-inverted); }
-.benchmark-page .bm-explainer { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(3rem, 5vw, 6rem); align-items: center; }
-.benchmark-page .bm-explainer .process-title { margin-bottom: 0; }
-.benchmark-page .bm-band-action { margin: 0 0 1rem; }
-.benchmark-page .bm-band-cta { color: var(--primary-pressed); background: var(--text-inverted); }
-.benchmark-page .bm-band-cta:hover,
-.benchmark-page .bm-band-cta:focus-visible { background: var(--pastel-yellow); transform: translateY(-1px); }
-.benchmark-page .bm-band-cta:focus-visible { outline: 2px solid var(--text-inverted); outline-offset: 3px; }
-.benchmark-page .bm-band-cta:active { transform: translateY(0) scale(.97); }
-
-.benchmark-page .bm-sources { padding-top: 2.5rem; padding-bottom: 3.5rem; color: var(--text-soft); font-size: .875rem; text-align: center; }
-/* Rows of three with the last row centred, for any number of sources. */
-.benchmark-page .bm-sources ul { display: flex; flex-wrap: wrap; justify-content: center; list-style: none; gap: 1rem 1.5rem; padding: 0; margin-top: .75rem; }
-.benchmark-page .bm-sources li { flex: 0 1 calc((100% - 3rem) / 3); }
-.benchmark-page .bm-sources a { text-decoration: underline; text-underline-offset: 3px; }
-.benchmark-page .bm-sources a:hover { color: var(--primary-hover); }
-
 /* The not-found page is shorter than a tall window, so its hero stretches to
    keep the footer at the bottom. */
 .benchmark-page .bm-not-found-links { margin: 0 0 1.5rem; padding-left: 1.25rem; line-height: 1.8; }
@@ -74,23 +19,270 @@
 .bm-not-found-page main { display: flex; flex: 1 0 auto; flex-direction: column; }
 .bm-not-found-page main > .hero { flex: 1 0 auto; }
 
-@media (max-width: 1000px) {
-    .benchmark-page .bm-facts { grid-template-columns: minmax(0, 1fr); }
-    .benchmark-page .bm-facts > div { padding: 1rem 0; }
-    .benchmark-page .bm-facts > div + div { border-left: 0; border-top: 1px solid var(--border); }
-}
-
 @media (max-width: 900px) {
     .benchmark-page .bm-hero { padding-top: 7rem; }
-    .benchmark-page .bm-explainer { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
 }
 
-@media (max-width: 700px) {
-    .benchmark-page .bm-sources ul { gap: .7rem; }
-    .benchmark-page .bm-sources li { flex-basis: 100%; }
+/* The filing guide reuses the service shell, reading actions and closing panel. */
+/* Chapters can be several screens apart. Jump directly so keyboard focus
+   and checklist controls are immediately usable on long pages. */
+html:has(.bm-resource) { scroll-behavior: auto; }
+.guide-date { white-space: nowrap; }
+.bm-resource .guide-start {
+    min-width: 0;
+    padding: clamp(18px, 2.3cqi, 32px);
+    border-radius: var(--radius-lg);
+    background: var(--surface-strong);
+    box-shadow: var(--elevation-t1), var(--elevation-hairline-soft);
+}
+.bm-resource .guide-start h2 {
+    font-size: clamp(22px, 2.3cqi, 30px);
+    margin-bottom: .65rem;
+}
+.guide-start a {
+    display: block;
+    position: relative;
+    padding: .65rem 1.6rem .65rem 0;
+    color: var(--text-soft);
+    font: 400 .94rem/1.4 var(--font-body);
+}
+.guide-start a::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: .35rem;
+    width: .48rem;
+    height: .48rem;
+    border: solid var(--primary-hover);
+    border-width: 2px 2px 0 0;
+    transform: translateY(-50%) rotate(45deg);
+}
+.guide-start strong {
+    display: block;
+    color: var(--primary-hover);
+    margin-bottom: .15rem;
+    font: 700 1.03rem/1.32 var(--font-heading);
+}
+.guide-start a:hover strong { text-decoration: underline; text-underline-offset: 3px; }
+.bm-resource .guide-book {
+    display: grid;
+    align-items: start;
+    justify-content: center;
+    grid-template-columns: minmax(14.5rem, 17rem) minmax(0, 45rem);
+    gap: clamp(2rem, 6cqi, 6rem);
+    padding-top: clamp(1.25rem, 3cqi, 3rem);
+}
+.guide-book nav {
+    position: sticky;
+    top: calc(var(--header-height, 76px) + 16px);
+    max-height: calc(100dvh - var(--header-height, 76px) - 32px);
+    overflow: auto;
+    padding: .3rem;
+}
+.guide-book summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: .45rem .75rem;
+    color: var(--text);
+    font: 700 1.06rem/1.3 var(--font-heading);
+    list-style: none;
+}
+.guide-book summary::-webkit-details-marker { display: none; }
+.guide-book summary::after { content: '+'; font-size: 1.4rem; }
+.guide-book details[open] summary::after { content: '−'; }
+.guide-book nav ol { list-style: none; margin-top: .35rem; }
+.guide-book nav a {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    min-height: 39px;
+    padding: .35rem .75rem;
+    font: 500 .93rem/1.35 var(--font-body);
+    color: var(--text-soft);
+    border-radius: var(--radius-sm);
+}
+.guide-book nav span {
+    font: 500 .81rem/1.4 var(--font-data);
+    color: var(--primary-hover);
+}
+.guide-book nav a:hover { background: var(--surface-strong); }
+.guide-book nav a[aria-current] {
+    background: var(--illustration-light-mint);
+    color: var(--primary-pressed);
+    font-weight: 600;
+}
+.guide-book article {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font: 400 clamp(1rem, 1.35cqi, 1.1rem)/1.66 var(--font-body);
+    color: var(--text-soft);
+}
+.guide-book article :is(h2, h3, legend, strong) { color: var(--text); }
+.guide-book .guide-chapter {
+    color: var(--primary-hover);
+    font: 500 .9rem/1.5 var(--font-data);
+    margin-bottom: .6rem;
+}
+.guide-book article section + section { margin-top: clamp(3rem, 6cqi, 5rem); }
+.guide-book article h2 {
+    font-size: clamp(1.65rem, 2.85cqi, 2.25rem);
+    line-height: 1.17;
+}
+.guide-book article :is(h3, legend) {
+    font: 700 clamp(1.16rem, 1.75cqi, 1.38rem)/1.3 var(--font-heading);
+    letter-spacing: -.02em;
+    text-wrap: balance;
+}
+.guide-book article h3 { margin-top: 2rem; }
+.guide-book article p:not(.guide-chapter) { margin-top: .9rem; }
+.guide-book article :is(ul, ol) { padding-left: 1.4rem; margin-top: 1rem; }
+.guide-book article li + li { margin-top: .65rem; }
+.guide-book article li::marker { color: var(--primary-hover); font-weight: 600; }
+.guide-book article a, .guide-book .guide-print {
+    font-weight: 600;
+    color: var(--primary-hover);
+    text-decoration: underline;
+    text-underline-offset: .18em;
+}
+.guide-book article a:hover, .guide-book .guide-print:hover {
+    color: var(--primary-pressed);
+    text-decoration-thickness: 2px;
+}
+.guide-example, .guide-checklist {
+    min-inline-size: 0;
+    margin-block: 1.7rem;
+    padding: clamp(1.1rem, 2cqi, 1.75rem);
+    background: var(--surface-strong);
+    border: 0;
+    border-radius: var(--radius);
+}
+.guide-example {
+    background: color-mix(in srgb, var(--illustration-halo) 70%, var(--surface));
+}
+.guide-book .guide-example h3 { margin-top: 0; }
+.guide-checklist { box-shadow: var(--elevation-t1), var(--elevation-hairline-soft); }
+.guide-checklist legend { float: left; width: 100%; margin-bottom: .6rem; }
+.guide-checklist legend + p { clear: both; font-size: .95rem; padding-bottom: .65rem; }
+.guide-checklist label {
+    display: flex;
+    align-items: flex-start;
+    padding-block: .7rem;
+    min-height: 44px;
+    gap: .8rem;
+    color: var(--text);
+    font: 400 1rem/1.5 var(--font-body);
+    cursor: pointer;
+}
+.guide-checklist input[type="checkbox"] {
+    width: 1.25rem;
+    min-height: 1.25rem;
+    height: 1.25rem;
+    margin-top: .125rem;
+    padding: 0;
+    flex-shrink: 0;
+    accent-color: var(--primary-hover);
+    cursor: pointer;
+}
+.guide-checklist input:checked + span { color: var(--primary-hover); }
+.guide-book .guide-print, .guide-book .guide-back {
+    font-size: .96rem;
+    display: inline-flex;
+    align-items: center;
+    margin-top: .75rem;
+    min-height: 44px;
+}
+.guide-print-title, .guide-print-notes { display: none; }
+
+/* Give keyboard focus to the chapter heading, not a screen-spanning outline. */
+.guide-book article section:focus-visible { outline: 0; }
+.guide-book article section:focus-visible .guide-chapter {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: .2em;
 }
 
-@media (max-width: 600px) {
-    .benchmark-page .bm-hero .hero-actions { flex-wrap: wrap; }
-    .benchmark-page .bm-guide-help { padding-top: 3rem; padding-bottom: 3.5rem; }
+@media (min-width: 960px) {
+    .guide-book article .guide-back { display: none; }
+}
+@media (max-width: 959px) {
+    .bm-resource .guide-book { grid-template-columns: minmax(0, 45rem); gap: 2rem; }
+    .guide-book nav {
+        position: static;
+        max-height: none;
+        background: var(--surface-strong);
+        border-radius: var(--radius);
+    }
+    .guide-book nav a { min-height: 44px; }
+}
+
+.bm-resource .sf-close-panel p {
+    max-width: 62ch;
+    margin: 1rem auto;
+}
+.bm-resource .sf-close-panel .sf-actions { justify-content: center; }
+.bm-resource .sf-close-panel .sf-main:focus-visible { outline-color: var(--text-inverted); }
+
+/* Print with either the browser's full article command or the two checklist buttons. */
+@media print {
+    @page { margin: .55in; }
+    body:has(.bm-resource) { background: none; }
+    body:has(.bm-resource)::before,
+    body:has(.bm-resource) :is(.site-header, .site-footer, .sf-skip),
+    .bm-resource :is(.sf-actions, .bm-siblings, .guide-start, .guide-back, .guide-print, nav, .sf-close-panel),
+    .bm-resource .guide-checklist p { display: none; }
+    main.bm-resource, .bm-resource .sf-body, .guide-book article {
+        container-type: normal;
+        display: block;
+        width: auto;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        color: var(--text);
+        font: 400 11pt/1.35 var(--font-body);
+    }
+    .bm-resource :is(.sf-top, .guide-example, .guide-checklist) {
+        box-shadow: none;
+        background: none;
+        padding: 0;
+    }
+    .bm-resource article :is(h2, h3, legend, .guide-chapter) { break-after: avoid; }
+    .bm-resource article :is(label, li, .guide-example, fieldset) { break-inside: avoid; }
+    .bm-resource .guide-checklist legend { font-size: 14pt; margin-bottom: .4rem; }
+    .bm-resource .guide-checklist label {
+        clear: both;
+        color: var(--text);
+        font-size: 11pt;
+        line-height: 1.35;
+        padding-block: .3rem;
+        min-height: 0;
+    }
+    .guide-checklist input:checked + span { color: inherit; }
+    .guide-checklist input[type="checkbox"] {
+        appearance: none;
+        width: 12pt;
+        min-height: 12pt;
+        height: 12pt;
+        margin-top: 1pt;
+        border: 1pt solid currentColor;
+        border-radius: 1pt;
+    }
+    .guide-checklist input:checked::before {
+        content: '';
+        display: block;
+        width: 3pt;
+        height: 6pt;
+        margin: .5pt auto;
+        border: solid currentColor;
+        border-width: 0 1.5pt 1.5pt 0;
+        transform: rotate(45deg);
+    }
+    .bm-resource.print-checklists .sf-top,
+    .print-checklists article > section:not(:has(.guide-checklist)),
+    .print-checklists article > section > :not(.guide-checklist) { display: none; }
+    .print-checklists :is(.guide-print-title, .guide-print-notes) { display: block; }
+    .print-checklists .guide-print-title h2 { font-size: 19pt; }
+    .print-checklists .guide-print-notes h3 { font-size: 14pt; }
+    .print-checklists article section + section { margin: 0; }
 }

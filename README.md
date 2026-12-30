@@ -118,54 +118,26 @@ conversion. Stop the owned stack with `./scripts/dc.sh stop` when finished.
 
 ## Filing guide, not-found page, phone and structured data
 
-`sf-benchmarking-guide.html` explains how to file under the San Francisco
-ordinance, at `/sf-benchmarking-guide`. Its quote buttons go to the SF page's
-form, and its sources list names every page it relies on. It and `404.html`
-share `benchmarking-guide.css`.
-
-**The filing guide is held back.** It is served at its address, but it carries
-`<meta name="robots" content="noindex">`, it is not in `sitemap.xml`, and no
-other page or script names it. `FILING_GUIDE_RELEASED` in
-`scripts/tests/test-website-contact-form.mjs` is the switch: the static test
-requires the pages to be in the state it names, held while it is `false`.
-Leave `robots.txt` open to the guide while it is held, because a crawler that
-may not fetch the page never reads its `noindex`.
-
-**Releasing the filing guide** is one change, in a single commit:
-
-1. Set `FILING_GUIDE_RELEASED` to `true` in the static test.
-2. Delete the guide's `<meta name="robots" content="noindex">` line.
-3. Add `https://cohi.energy/sf-benchmarking-guide` to `sitemap.xml`, with the
-   release date as its `lastmod`.
-4. In `benchmarking.html`, under the question "Which San Francisco buildings
-   need benchmarking?", add this after the answer's last paragraph:
-   `<p><a class="sf-link" href="sf-benchmarking-guide">How to file it yourself, step by step</a></p>`
-5. In `index.html`, end the portfolio card's benchmarking sentence with
-   `, or follow our <a href="sf-benchmarking-guide">San Francisco filing guide</a>.`
-   in place of its closing `.`.
-6. In `404.html`, add
-   `<li><a class="bm-text-link" href="/sf-benchmarking-guide">How to file under San Francisco&rsquo;s energy benchmarking ordinance</a></li>`
-   after the San Francisco service page's link.
-7. In `posthog.js`, add `/sf-benchmarking-guide` and
-   `/sf-benchmarking-guide.html` to `COHI_LANDING_PATHS`, so a first visit that
-   starts there keeps its address.
-8. Run `node scripts/sync-benchmarking-pages.mjs`, which copies the new answer
-   into the page's structured data.
-9. Reread the SF Environment pages listed below on the release day, correct
-   anything that changed, and set the guide's "Program guidance reviewed" date
-   and its `dateModified` to that day. Then run the static test and the
-   browser check.
+`/benchmarking/guide` is the free 14-chapter SF filing guide. It shares the
+service header, footer and navigation and lives under SF filing. The comparison
+of hiring Cohi and filing yourself lives at `/benchmarking#filing-options`.
+The generator maintains the old guide entry and its direct chapter links for
+script-free browsers. Keep the FAQ, options, 404, sitemap, Article and
+`FILING_GUIDE_RELEASED` in sync. Run both `benchmarking.cjs` and
+`filing-guide.cjs` in the frontend container to verify the combined release.
+To roll back this resource release, revert it as a unit, restoring the held
+guide and the original three pages. Recheck both quote flows and comparison.
 
 `404.html` is what GitHub Pages serves at any address with no file, so it names
 every link, image, stylesheet and script from the root (`/styles.css`, not
 `styles.css`), carries `noindex`, stays out of the sitemap and links the
-homepage and both service pages (and the guide, once it is released). Its hero
+homepage and the three primary pages plus the guide. Its hero
 stretches so the footer sits at the bottom of a tall window. The local preview
 server in `tests/serve.cjs` answers a missing path with it too.
 
 The phone number, (415) 379-0018, appears as a `tel:+14153790018` link in the
 footer of every page that has one, and in the guide's closing section. The
-three generated pages take theirs from the homepage footer. The header and the
+four generated pages take theirs from the homepage footer. The header and the
 print brochure have none. Each link carries `data-cta-destination="phone"` and
 a `data-cta-location` unique on its page (`footer_phone`, `guide_help_phone`),
 and the number matches the homepage Organization's `telephone`.
@@ -482,7 +454,7 @@ cohi/website/
 ├── benchmarking.html    # San Francisco benchmarking service page
 ├── benchmarking/ab-802.html # AB 802 benchmarking service page
 ├── benchmarking/compare.html  # Compare a building's energy use
-├── sf-benchmarking-guide.html  # How to file under the San Francisco ordinance (held back)
+├── benchmarking/guide.html  # Step-by-step San Francisco filing guide
 ├── 404.html             # Not-found page (root-relative links, noindex)
 ├── styles.css           # Stylesheet (built entirely on assets/brand/brand.css tokens)
 ├── script.js            # Scroll animations, form handling, CTA tracking, mobile nav

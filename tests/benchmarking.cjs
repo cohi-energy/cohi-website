@@ -1302,7 +1302,7 @@ const server = createServer(fontRoot);
     // 404.html names its files from the root, so from /sf/... its heading
     // still takes the shared heading family.
     for (const [file, url, status] of [
-      ['sf-benchmarking-guide.html', `${origin}/sf-benchmarking-guide.html`, 200],
+      ['benchmarking/guide.html', `${origin}/benchmarking/guide.html`, 200],
       ['404.html', `${origin}/sf/no-such-page`, 404],
     ]) {
       await page.setViewportSize({ width: 1440, height: 1000 });
@@ -1314,9 +1314,9 @@ const server = createServer(fontRoot);
       assert.equal((await headingStyle(page.locator('h1'))).fontFamily, homeHeroStyle.fontFamily, `${file}: styled with the shared heading family`);
       // Every hero carries a blurring glass layer at z-index 0; the copy must
       // be lifted above it or it reads as frosted over.
-      const lifted = await page.locator('.hero > *').first().evaluate(el => {
+      const lifted = await page.locator('.hero > *, .sf-guide .sf-flow').first().evaluate(el => {
         const style = getComputedStyle(el);
-        return style.position !== 'static' && Number(style.zIndex) >= 1;
+        return !el.closest('.hero') || (style.position !== 'static' && Number(style.zIndex) >= 1);
       });
       assert.ok(lifted, `${file}: the hero copy sits above the hero's glass layer`);
       for (const width of [1440, 960, 390, 320]) {
@@ -1325,7 +1325,7 @@ const server = createServer(fontRoot);
         // A short page still ends with its footer at the bottom of the window.
         const footerBottom = await page.locator('footer').evaluate(el => el.getBoundingClientRect().bottom + scrollY);
         assert.ok(footerBottom >= 900 - 1, `${file}: footer ends at ${Math.round(footerBottom)}px of a 900px window at ${width}px`);
-        if (width === 1440 || width === 390) await capture(file.replace('.html', '-') + width);
+        if (width === 1440 || width === 390) await capture(file.replace('/', '-').replace('.html', '-') + width);
       }
       // Same-page anchors (the skip link) are not destinations.
       const here = page.url().split('#')[0];
