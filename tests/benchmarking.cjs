@@ -61,7 +61,7 @@ const server = createServer(fontRoot);
           if (['missing_data', 'stale'].includes(address)) Object.assign(json, { year: 2025, source_date: '2026-12-14' });
           if (address === 'missing_data') json.records = [{ address: '101 Test St', apn: '0001/003', eui: null }];
         } else if (url.pathname.endsWith('/compare')) {
-          const item = { ...record, eui: 35, percentile: 61.0294117647, group: 'Multifamily', building_type: 'Multifamily' };
+          const item = { ...record, eui: 35, percentile: 60.5633802817, group: 'Multifamily', building_type: 'Multifamily' };
           if (address === 'revised') item.percentile = 9;
           if (address === '0001/002-A') item.apn = address;
           if (address === 'no-parcel') delete item.apn;
@@ -766,9 +766,9 @@ const server = createServer(fontRoot);
     assert.equal(await $('.eg-plot:visible').count(), 0);
     await $('.eg-value').fill('1001');
     assert.equal(await $('.eg-plot:visible').count(), 0);
-    await $('.eg-value').fill('31.5');
+    await $('.eg-value').fill('31.8');
     const peers = JSON.parse(await fs.readFile(path.join(root, 'assets/energy-2025.json'))).Multifamily;
-    const expected = peers.reduce((sum, v) => sum + (v < 31.5 ? 1 : v === 31.5 ? 0.5 : 0), 0) * 100 / peers.length;
+    const expected = peers.reduce((sum, v) => sum + (v < 31.8 ? 1 : v === 31.8 ? 0.5 : 0), 0) * 100 / peers.length;
     assert.equal(await $('.eg-plot').evaluate(el => parseFloat(el.style.getPropertyValue('--rank'))), expected);
     await $('.eg-group').selectOption('Office');
     assert.match(await text('.eg-context'), /Office/);
@@ -1233,7 +1233,7 @@ const server = createServer(fontRoot);
 
     let release;
     const reference = new Promise(resolve => { release = resolve; });
-    const pathToPeers = '**/assets/energy-2025.json';
+    const pathToPeers = '**/assets/energy-2025.json?v=2026-12-14';
     await page.route(pathToPeers, async route => {
       await reference;
       await route.fallback();
@@ -1248,7 +1248,7 @@ const server = createServer(fontRoot);
     release();
     await visible('.eg-manual');
     verify(await text('.eg-rank') === '61st percentile', 'Late 2025 reference must update the selected reading');
-    verify((await text('.eg-context')).includes('Nov 2026 reference'), 'Identify the fixed reference when a live percentile differs');
+    verify((await text('.eg-context')).includes('Dec 2026 reference'), 'Identify the fixed reference when a live percentile differs');
     await page.unroute(pathToPeers);
     await $('#eg-address').fill('ambiguous');
     await $('#eg-address').press('Enter');
@@ -1287,8 +1287,10 @@ const server = createServer(fontRoot);
       assert.ok(await plain.locator('h1').isVisible());
       assert.ok(await plain.locator('.footer-mail').isVisible());
       assert.ok(await plain.locator(file === sf ? '.sf-faqs' : file === ab ? '.sf-ab-rules' : '.eg-figure').isVisible());
-      if (file === guide) assert.equal(await plain.locator('.eg-rank').innerText(), '61st percentile');
-      else assert.ok(await plain.locator('#quote-by-email').isVisible());
+      if (file === guide) {
+        assert.equal(await plain.locator('.eg-rank').innerText(), '61st percentile');
+        assert.match(await plain.locator('.eg-plot').getAttribute('style'), /--rank:60\.56338028%/);
+      } else assert.ok(await plain.locator('#quote-by-email').isVisible());
     }
     await plain.close();
     await page.clock.setFixedTime(new Date('2027-01-01T07:59:59Z'));

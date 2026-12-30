@@ -51,7 +51,7 @@
             // Reconcile a late reference load without changing focus or scrolling.
             const reference = active.year === 2025 && readings?.[active.group];
             const rank = reference ? percentile(reference, active.eui) : active.percentile;
-            const source = reference && label(rank) !== label(active.percentile) ? ' · Nov 2026 reference' : '';
+            const source = reference && label(rank) !== label(active.percentile) ? ' · Dec 2026 reference' : '';
             return plot(rank, active.year, active.group + source);
         }
         if (!readings) return;
@@ -187,7 +187,7 @@
     // The reference table and worked example are already in the HTML. The
     // manual tool has no dependency on the lookup service or its availability.
     get('manual').hidden = true;
-    fetch('/assets/energy-2025.json')
+    fetch('/assets/energy-2025.json?v=2026-12-14')
         .then(response => {
             if (!response.ok) throw new Error('Reference unavailable');
             return response.json();
