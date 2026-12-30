@@ -2,16 +2,24 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>California AB 802 Energy Benchmarking Services | Cohi</title>
-  <link rel="canonical" href="https://cohi.energy/ca-benchmarking">
+  <meta name="referrer" content="no-referrer">
+  <title>California AB 802 | Cohi Energy</title>
+  <link rel="canonical" href="https://cohi.energy/benchmarking/ab-802">
   <script>
-    window.location.replace('/ca-benchmarking' + window.location.search + window.location.hash);
+    const target = new URL('/benchmarking/ab-802', location.origin);
+    if (!navigator.globalPrivacyControl && ![navigator.doNotTrack, window.doNotTrack].some(v => v === '1' || v === 'yes')) {
+      const data = new URLSearchParams(location.search);
+      for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) {
+        const value = data.get(key);
+        if (value && /^[A-Za-z0-9._-]{1,100}$/.test(value)) target.searchParams.set(key, value);
+      }
+    }
+    if (/^#[a-zA-Z0-9_-]+(?:[?]service=(?:listing|correction|annual))?$/.test(location.hash)) target.hash = location.hash;
+    location.replace(target.href);
   </script>
-  <noscript>
-    <meta http-equiv="refresh" content="0; url=/ca-benchmarking">
-  </noscript>
+  <noscript><meta http-equiv="refresh" content="0; url=/benchmarking/ab-802"></noscript>
 </head>
 <body>
-  <p><a href="/ca-benchmarking">Continue to California AB 802 Energy Benchmarking Services</a></p>
+  <p><a href="/benchmarking/ab-802">Continue to California AB 802</a></p>
 </body>
 </html>

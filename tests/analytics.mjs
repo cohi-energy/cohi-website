@@ -105,10 +105,18 @@ for (const hostname of ['cohi.energy', 'www.cohi.energy']) {
     $set_once: { $initial_current_url: landing, $initial_pathname: '/benchmarking.html', $initial_referrer: '$direct' },
   };
   assert.deepEqual(outgoing(structuredClone(pageview)), pageview);
-  for (const path of ['/ca-benchmarking', '/ca-benchmarking.html', '/california-ab-802-benchmarking.html']) {
+  for (const path of [
+    '/ca-benchmarking', '/ca-benchmarking.html', '/california-ab-802-benchmarking.html',
+    '/benchmarking/ab-802', '/benchmarking/ab-802.html', '/benchmarking/',
+    '/benchmarking/compare', '/benchmarking/compare.html',
+  ]) {
     const initial = { $initial_current_url: `https://${hostname}${path}`, $initial_pathname: path };
     assert.deepEqual(outgoing({ event: '$pageview', $set_once: { ...initial } }).$set_once, initial);
+    const dirty = { ...initial, $initial_current_url: initial.$initial_current_url + '?email=private%40example.com#private' };
+    assert.deepEqual(outgoing({ event: '$pageview', $set_once: dirty }).$set_once, initial);
   }
+  const unknown = { $initial_pathname: '/benchmarking/private', $initial_current_url: `https://${hostname}/benchmarking/private` };
+  assert.deepEqual(outgoing({ event: '$pageview', $set_once: unknown }).$set_once, {});
 
   const invite = 'https://app.cohi.energy/invite/private-token?email=private-email#private-fragment';
   const visit = outgoing({

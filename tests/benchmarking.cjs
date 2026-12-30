@@ -33,7 +33,7 @@ const server = createServer(fontRoot);
     const checks = [];
     let acceptSubmission = false;
     // Keep smoke checks independent of analytics and optional external services.
-    await page.route('**/*', async route => {
+    const intercept = async route => {
       const url = new URL(route.request().url());
       if (url.pathname.startsWith('/api/benchmarking/')) {
         const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'content-type', 'Access-Control-Allow-Methods': 'POST' };
@@ -58,6 +58,7 @@ const server = createServer(fontRoot);
           json = { outcome: 'not_found' };
         } else if (['not_found', 'missing_data', 'stale', 'unavailable', 'ambiguous'].includes(address)) {
           json = { outcome: address };
+          if (['missing_data', 'stale'].includes(address)) Object.assign(json, { year: 2025, source_date: '2026-12-14' });
           if (address === 'missing_data') json.records = [{ address: '101 Test St', apn: '0001/003', eui: null }];
         } else if (url.pathname.endsWith('/compare')) {
           const item = { ...record, eui: 35, percentile: 61.0294117647, group: 'Multifamily', building_type: 'Multifamily' };
@@ -70,6 +71,7 @@ const server = createServer(fontRoot);
             json.records.push({ ...item, year: 2024, eui: 1111, percentile: 100, excluded: true, apn: '0001/003', group: 'All SF buildings' });
           }
         } else {
+          if (address === '0001/003') record.apn = address;
           if (address === '0001/004') Object.assign(record, { address: '100 N Test Ave SW', apn: address });
           if (address === 'no-parcel') record.apn = null;
           const status = { '0001/002': 'Violation - Insufficient Data', correction: 'Violation - Insufficient Data', done: 'Complied', exempt: 'Exempt', upcoming: 'Upcoming' };
@@ -115,31 +117,172 @@ const server = createServer(fontRoot);
       if (url.origin !== origin) return route.abort();
       if (url.pathname === '/config.js') return route.fulfill({ contentType: 'text/javascript', body: '' });
       return route.continue();
-    });
+    };
+    await page.route('**/*', intercept);
     const errors = [];
     page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
-    const adSuffix = '?utm_source=google&gclid=test-click#benchmarking-contact';
-    for (const slug of ['benchmarking', 'ca-benchmarking', 'energy-benchmarking']) {
-      await page.goto(`${origin}/${slug}.html${adSuffix}`);
-      assert.equal(page.url(), `${origin}/${slug}${adSuffix}`, 'Keep ad attribution and the form anchor on legacy URLs');
-      assert.equal(await page.evaluate(() => performance.getEntriesByType('navigation')[0].name.split('?')[0]),
-        `${origin}/${slug}.html`, 'Normalize before analytics without loading a second document');
+    // Reproduce the phone overlap before testing selections. A suggested street
+    // must not intercept the action or the official verification link.
+    page.setDefaultTimeout(4000);
+    const routes = ['/benchmarking', '/benchmarking/ab-802', '/benchmarking/compare'];
+    const touch = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+    await touch.route('**/*', intercept);
+    touch.on('pageerror', error => errors.push(error.message));
+    touch.setDefaultTimeout(4000);
+    for (const route of [routes[0], routes[2]]) {
+      await touch.goto(origin + route);
+      const input = touch.locator('.bench-input');
+      await input.tap();
+      await input.fill('1201 GOLDEN GATE');
+      await touch.locator('.bench-options li').first().tap();
+      assert.equal(await input.inputValue(), '1201 GOLDEN GATE AVE');
+      assert.ok(await input.evaluate(el => document.activeElement === el));
+      assert.equal(checks.length, 0, 'A tap fills the field, leaving submission to the visitor');
     }
-    for (const oldPath of ['/california-ab-802-benchmarking', '/california-ab-802-benchmarking.html']) {
-      await page.goto(origin + oldPath + adSuffix, { waitUntil: 'commit' });
-      await page.waitForURL(origin + '/ca-benchmarking' + adSuffix, { timeout: 5000 });
-      assert.equal(await page.locator('h1').textContent(), 'AB 802 energy benchmarking in San Francisco');
-      assert.equal(await page.locator('#benchmarking-contact').count(), 1);
+    // Use synthetic Places predictions on direct quotes. Never load the actual Maps API.
+    await touch.route('**/config.js', route => route.fulfill({ contentType: 'text/javascript', body: 'const GOOGLE_MAPS_API_KEY = "mock";' }));
+    await touch.route('https://maps.googleapis.com/maps/api/js?*', route => route.fulfill({
+      contentType: 'text/javascript', body: `
+        window.google = { maps: { places: {
+          AutocompleteSessionToken: class {},
+          AutocompleteSuggestion: { async fetchAutocompleteSuggestions() {
+            return { suggestions: [{placePrediction:{ text: '100 Test St, San Francisco, CA',
+              toPlace: () => ({ fetchFields() {}, formattedAddress: '100 Test St, San Francisco, CA 94110' })
+            }}] };
+          } }
+        } } };
+        window[new URL(document.currentScript.src).searchParams.get('callback')]();
+      `
+    }));
+    for (const route of routes.slice(0, 2)) {
+      await touch.goto(origin + route + '#benchmarking-contact');
+      const primary = touch.locator('#building_address');
+      await primary.fill('100 Test St');
+      const option = touch.locator('#address-suggestions li');
+      await option.waitFor();
+      const prediction = await option.boundingBox();
+      assert.ok(prediction.height >= 44 && prediction.y + prediction.height <= (await touch.locator('#name').boundingBox()).y);
+      await option.tap();
+      assert.equal(await primary.inputValue(), '100 Test St, San Francisco, CA 94110');
+    }
+    await touch.close();
+    for (const width of [390, 320, 768, 1024, 1366, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const dimensions = [];
+      for (const [route, prefix] of [[routes[0], 'sf'], [routes[2], 'eg']]) {
+        await page.goto(origin + route);
+        await page.evaluate(() => document.fonts.ready);
+        const input = page.locator('#' + prefix + '-address');
+        await input.fill('1201 GOLDEN GATE');
+        const suggestions = page.locator('#' + prefix + '-suggestions');
+        await suggestions.waitFor();
+        const list = await suggestions.boundingBox();
+        const action = await page.locator(prefix === 'sf' ? '.sf-check' : '.eg-search').boundingBox();
+        const warning = await page.locator('#' + prefix + '-warning').boundingBox();
+        assert.ok(list.y >= action.y + action.height && list.y + list.height <= warning.y,
+          route + ' ' + width + ': suggestions leave the button and warning unobstructed');
+        assert.ok(action.height >= 44);
+        assert.equal(await input.getAttribute('maxlength'), '240');
+        assert.equal(await input.evaluate(el => getComputedStyle(el).fontSize), '16px');
+        const field = await input.boundingBox();
+        const stacked = field.y + field.height <= action.y;
+        dimensions.push([field.x, field.height, action.height, stacked]);
+        assert.equal(stacked, width === 320, 'Only stack when the full street and action no longer fit');
+        await input.press('ArrowDown');
+        await input.press('Enter');
+        assert.equal(await input.inputValue(), '1201 GOLDEN GATE AVE');
+        assert.ok(await input.evaluate(el => el.scrollWidth <= el.clientWidth + 1), 'Show the selected street at ' + width);
+      }
+      assert.deepEqual(dimensions[0], dimensions[1], 'Shared address field geometry at ' + width);
+    }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    for (const route of routes) {
+      await page.goto(origin + route);
+      assert.deepEqual(await page.locator('.bm-siblings a').evaluateAll(links => links.map(a => a.pathname)), routes);
+      assert.equal(await page.locator('.bm-siblings [aria-current="page"]').evaluate(el => el.pathname), route);
+      assert.equal(await page.locator('#site-nav a').getByText('Benchmarking', { exact: true }).evaluate(a => a.pathname), routes[0]);
+    }
+    const sfSource = 'website_contact_form_benchmarking';
+    const sfDraft = 'cohi.draft.' + sfSource;
+    const setDraft = (service, building_address = '10 Draft St, San Francisco, CA') =>
+      page.evaluate(({ key, service, building_address }) => {
+        sessionStorage.setItem(key, JSON.stringify({ expires: Date.now() + 1800000, data: {
+          service, building_address, message: 'Keep my other properties', name: 'Board Member', email: 'board@example.com',
+        } }));
+      }, { key: sfDraft, service, building_address });
+    const linkedQuote = async service => {
+      await page.goto(origin + '/benchmarking#benchmarking-contact' + (service ? '?service=' + service : ''));
+      await page.locator('.sf-kind').waitFor();
+      return page.locator('.sf-kind').innerText();
+    };
+    const legacy = ['Annual filing service', 'Review an incorrect listing', 'Guided first filing',
+      'Next annual filing', 'Filing correction', 'Check my building', 'Portfolio quote'];
+    for (const [index, label] of legacy.entries()) {
+      await page.goto(origin + routes[2]);
+      await setDraft(index);
+      assert.equal(await linkedQuote(), label, 'Restore the original service for legacy draft ' + index);
+      assert.equal(await page.locator('#message').inputValue(), 'Keep my other properties');
+      assert.match(await page.locator('#contact-form').evaluate(form => new FormData(form).get('message')), new RegExp(label));
+      assert.equal(await page.locator('.sf-select option').getByText('Guided first filing').count(), 0);
+    }
+    for (const [id, label] of [['listing', legacy[1]], ['correction', legacy[4]], ['unknown', legacy[0]], ['guided', legacy[0]]]) {
+      await page.goto(origin + '/');
+      assert.equal(await linkedQuote(id), label);
+    }
+    await page.goto(origin + '/');
+    await setDraft('next');
+    await page.goto(origin + '/benchmarking#benchmarking-contact?service=correction');
+    await page.locator('.sf-start').click();
+    assert.equal(await page.locator('.sf-kind').innerText(), legacy[4]);
+    assert.equal(await page.locator('#email').inputValue(), '', 'Never combine unrelated drafts');
+    await page.locator('.sf-parked button').click();
+    assert.equal(await page.locator('.sf-kind').innerText(), legacy[3]);
+    assert.equal(await page.locator('#email').inputValue(), 'board@example.com');
+    await page.goto(origin + '/');
+    await setDraft('portfolio');
+    await page.goto(origin + '/benchmarking#benchmarking-contact?service=listing');
+    await page.locator('.sf-resume').click({ timeout: 2500 });
+    assert.equal(await page.locator('.sf-kind').innerText(), 'Portfolio quote');
+    assert.equal(await page.locator('#message').inputValue(), 'Keep my other properties');
+    await page.locator('.sf-proposal a').click();
+    const pricing = await page.locator('#sf-pricing').boundingBox();
+    assert.ok(pricing.y >= (await page.locator('.site-header').boundingBox()).height - 1 && pricing.y < 900);
+    await page.locator('#sf-pricing .sf-return').click();
+    assert.equal(await page.locator('#message').inputValue(), 'Keep my other properties');
+    assert.equal(await page.locator('.sf-kind').innerText(), 'Portfolio quote');
+    const training = page.locator('details').filter({ hasText: 'walk me through my first filing' });
+    assert.equal(await training.count(), 1);
+    assert.equal(await training.locator('a, button').count(), 0, 'Hourly help has no dedicated action');
+    assert.equal(await training.getAttribute('open'), null);
+    assert.equal(submissions.length, 0, 'Exploring quotes never sends an inquiry');
+    const adSuffix = '?utm_source=google&gclid=test-click#benchmarking-contact';
+    for (const route of routes) {
+      await page.goto(origin + route + '.html' + adSuffix);
+      assert.equal(page.url(), origin + route + adSuffix);
+      assert.equal(await page.evaluate(() => performance.getEntriesByType('navigation')[0].name.split('?')[0]),
+        origin + route + '.html', 'Normalize before analytics without loading a second document');
     }
     const noScript = await browser.newPage({ javaScriptEnabled: false });
     await noScript.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
-    await noScript.goto(origin + '/california-ab-802-benchmarking.html', { waitUntil: 'commit' });
-    await noScript.waitForURL(origin + '/ca-benchmarking', { timeout: 5000 });
+    for (const [alias, target, fragment] of [
+      ['/california-ab-802-benchmarking', routes[1], '#benchmarking-contact'],
+      ['/ca-benchmarking', routes[1], '#benchmarking-contact'],
+      ['/energy-benchmarking', routes[2], '#eg-method'],
+    ]) {
+      for (const extension of ['', '.html']) {
+        const entry = origin + alias + extension;
+        await page.goto(entry + '?utm_source=google&gclid=test-click&unsafe=no' + fragment, { waitUntil: 'commit' });
+        await page.waitForURL(origin + target + '?utm_source=google' + fragment, { timeout: 5000 });
+        assert.equal(await page.locator(fragment).count(), 1);
+        await noScript.goto(entry, { waitUntil: 'commit' });
+        await noScript.waitForURL(origin + target, { timeout: 5000 });
+        assert.equal(await noScript.locator('h1').count(), 1);
+      }
+    }
     await noScript.close();
     await page.goto(origin + '/sf/benchmarking/index.html' + adSuffix, { waitUntil: 'commit' });
-    await page.waitForURL(origin + '/benchmarking' + adSuffix);
-    assert.equal(await page.locator('h1').textContent(), 'San Francisco Energy Benchmarking Services');
-    page.setDefaultTimeout(4000);
+    await page.waitForURL(origin + '/benchmarking?utm_source=google#benchmarking-contact');
+    assert.equal(await page.locator('h1').textContent(), 'Never worry about San Francisco energy benchmarking again');
     assert.equal(await page.locator('form.sf-search').count(), 1, 'The SF opening starts with a building check');
     assert.equal(await page.locator('#contact-form:visible').count(), 1, 'Direct postcard quote');
     // Opens a page and waits for its fonts, so a measurement is of the final layout.
@@ -207,7 +350,7 @@ const server = createServer(fontRoot);
       'The header button stays on the benchmarking inquiry flow after navigation initializes',
     );
     assert.equal(await page.locator('h1').count(), 1);
-    assert.equal(await page.locator('nav [aria-current="page"]').textContent(), 'Benchmarking');
+    assert.equal(await page.locator('#site-nav [aria-current="page"]').textContent(), 'Benchmarking');
     assert.equal(await page.getByRole('link', { name: /brochure/i }).count(), 0, 'The webpage has no brochure options');
     // The service title is long. At the homepage's size it took four lines and
     // pushed the quote button below a laptop's first screen, so it sets smaller
@@ -217,8 +360,8 @@ const server = createServer(fontRoot);
     assert.equal(serviceHeroStyle.fontFamily, homeHeroStyle.fontFamily, 'Hero family follows the homepage');
     assert.equal(serviceHeroStyle.fontWeight, homeHeroStyle.fontWeight, 'Hero weight follows the homepage');
     const sf = 'benchmarking';
-    const ab = 'ca-benchmarking';
-    const guide = 'energy-benchmarking';
+    const ab = 'benchmarking/ab-802';
+    const guide = 'benchmarking/compare';
     const visit = file => open(origin + '/' + file);
     const $ = selector => page.locator(selector);
     const click = selector => $(selector).click();
@@ -226,12 +369,12 @@ const server = createServer(fontRoot);
     const text = selector => $(selector).innerText();
     const shots = process.env.SCREENSHOT_DIR;
     async function capture(file) {
-      if (shots) await page.screenshot({ path: path.join(shots, file + '.png'), fullPage: true });
+      if (shots) await page.screenshot({ path: path.join(shots, file.replaceAll('/', '-') + '.png'), fullPage: true });
     }
     const state = () => page.evaluate(() => {
       const read = (selector, prop, pseudo) => getComputedStyle(document.querySelector(selector), pseudo)[prop];
       return {
-        menu: [...document.querySelectorAll('nav a')].map(a => a.textContent),
+        menu: [...document.querySelectorAll('#site-nav a')].map(a => a.textContent),
         title: read('h1', 'fontFamily'), copy: read('body', 'fontFamily'),
         cta: read('.nav-cta', 'fontFamily'), header: read('.site-header', 'backgroundColor'),
         dot: read('body', 'backgroundImage', '::before'), pitch: read('body', 'backgroundSize', '::before'),
@@ -259,6 +402,10 @@ const server = createServer(fontRoot);
         assert.equal(await $('.footer-copy').count(), 0);
         assert.equal(await page.evaluate(() => document.getAnimations().length), 0, 'Reduced motion');
         if (file !== guide) {
+          const cost = $('.sf-flow .sf-actions > a[href="#sf-pricing"]');
+          assert.equal(await cost.count(), 1, label + ' exposes pricing before opening the quote');
+          assert.ok(await cost.evaluate(a => a.previousElementSibling.matches('[data-cta-location="benchmarking_hero"]')));
+          assert.ok((await cost.boundingBox()).height >= 44, label + ' pricing tap target');
           assert.equal(await $('.sf-managed li').count(), 6);
           assert.equal(await $('#cohi-steps li:last-child .sfw-approval-check').count(), 1);
           const boxes = await $('.sf-managed li').evaluateAll(items =>
@@ -278,6 +425,12 @@ const server = createServer(fontRoot);
         const box = await action.boundingBox();
         assert.ok(box && box.y < height && box.x + box.width <= width, label + ' opening action');
         if (width === 1440 || width === 390) await capture(file + width);
+        if (file !== guide) {
+          await click('.sf-flow .sf-actions > a[href="#sf-pricing"]');
+          const price = await $('#sf-price-title').boundingBox();
+          assert.ok(price.y >= (await $('.site-header').boundingBox()).height - 1 && price.y < height, label + ' pricing link');
+          await page.evaluate(() => window.scrollTo(0, 0));
+        }
         if (width <= 390) {
           await click('.nav-toggle');
           await page.keyboard.press('Escape');
@@ -327,7 +480,7 @@ const server = createServer(fontRoot);
     await sfInput.fill('1201 Gold');
     await options.first().waitFor();
     assert.equal(await options.count(), 2);
-    const fieldBox = await $('.sf-where').boundingBox();
+    const fieldBox = await $('.bench-control').boundingBox();
     const listBox = await $('#sf-suggestions').boundingBox();
     const gap = listBox.y - fieldBox.y - fieldBox.height;
     assert.ok(gap >= 0 && gap <= 10, 'On phones the menu opens directly beneath the address field');
@@ -365,15 +518,24 @@ const server = createServer(fontRoot);
     assert.equal(await $('.sf-result:visible').count(), 0, 'Late result is discarded');
     const before = checks.length;
     await lookup('77 Side St');
+    await $('.sf-result').evaluate(result => result.scrollIntoView({ block: 'start' }));
+    assert.ok((await $('.sf-building').boundingBox()).y >= (await $('.site-header').boundingBox()).height,
+      'The sticky site menu leaves the result heading visible');
     assert.equal(checks.length, before + 1);
     assert.match(await text('.sf-meta'), /0001\/002.*2026-12-14/);
     assert.match(await text('.sf-alias'), /77 Side St/);
-    assert.match(await text('.sf-status'), /2025.*Did Not Report/);
+    assert.equal(await text('.sf-status'), 'Violation - Did Not Report');
+    assert.match(await text('.sf-meta'), /Reporting year 2025/);
     await warning();
     assert.equal(await $('#contact-form:visible').count(), 0);
     assert.equal(submissions.length, 0);
     await click('.sf-request');
-    assert.equal(await $('#contact-form input:visible:not(#reference_code)').count(), 3);
+    assert.deepEqual(await $('#contact-form input:visible:not(#reference_code)').evaluateAll(inputs =>
+      inputs.map(input => input.id)), ['name', 'email']);
+    assert.equal(await $('.sf-summary strong').innerText(), '100 Test St', 'The edit action names its building');
+    assert.equal((await text('.sf-message')).split('100 Test St').length, 2, 'Show the selected building once');
+    assert.ok((await $('#contact-title').boundingBox()).y >= (await $('.site-header').boundingBox()).height,
+      'The sticky site menu leaves the inline quote title visible');
     assert.equal(await $('#contact-form textarea:visible').count(), 0);
     assert.ok(await $('.sf-result').isVisible());
     assert.equal(await $('#contact-form').evaluate(el => el.previousElementSibling.className), 'sf-result');
@@ -392,6 +554,8 @@ const server = createServer(fontRoot);
     await click('.sf-close');
     await click('.sf-request');
     assert.equal(await $('#name').inputValue(), 'Test Manager');
+    await click('.sf-edit');
+    assert.equal(await primary.evaluate(el => el === document.activeElement), true);
     const replacement = '200 Sample Ave, Oakland, CA';
     for (const formatted of [buildingAddress + ' 94110', buildingAddress + ', Suite 200',
       '100 TEST ST, Suite 200, San Francisco, CA 94110']) {
@@ -424,13 +588,13 @@ const server = createServer(fontRoot);
     await click('.sf-send');
     await visible('#form-message.success');
     assert.equal(submissions.length, 2);
-    assert.match(submissions.at(-1).message, /Full annual filing.*100 Test St/);
+    assert.match(submissions.at(-1).message, /Annual filing service.*100 Test St/);
     assert.match(submissions.at(-1).message, /APN 0001\/002/);
     assert.equal(submissions.at(-1).building_address, buildingAddress);
     assert.equal(submissions.at(-1).source, 'website_contact_form_benchmarking');
     assert.doesNotMatch(submissions.at(-1).page_url, /Side|Test|0001/);
     assert.equal(await $('#email').inputValue(), '');
-    await click('.sf-change');
+    assert.ok(!await $('.sf-result').isVisible(), 'Changing streets hides obsolete status and parcel');
     await lookup('correction');
     await click('.sf-request');
     assert.equal(await text('.sf-kind'), 'Filing correction');
@@ -443,10 +607,10 @@ const server = createServer(fontRoot);
     assert.equal(await text('.sf-kind'), 'Next annual filing');
     assert.equal(await $('.sf-notes').inputValue(), 'Keep this note');
     assert.equal(await $('#name').inputValue(), 'Test Manager');
-    await click('.sf-listing');
+    await click('.sf-dispute a');
     assert.equal(await text('.sf-kind'), 'Review an incorrect listing');
-    await click('.sf-guidance');
-    assert.equal(await text('.sf-kind'), 'Guided first filing');
+    assert.equal(await $('.sf-guidance').count(), 0, 'No standalone guided help action');
+    assert.doesNotMatch(await $('.sf-select').textContent(), /guided/i);
     await click('.sf-switch');
     await $('.sf-select').selectOption({ label: 'Filing correction' });
     assert.equal(await text('.sf-kind'), 'Filing correction');
@@ -460,20 +624,37 @@ const server = createServer(fontRoot);
       assert.match(await text('.sf-offer'), pattern);
       assert.doesNotMatch(await text('.sf-offer'), /may not need/i);
       await warning();
+      if (['missing_data', 'stale'].includes(input)) {
+        assert.match(await text('.sf-meta'), /SF Environment.*Reporting year 2025.*2026-12-14/);
+        assert.ok(!await $('.sf-status').isVisible());
+        assert.equal(await text('.sf-request'), 'Ask Cohi to check');
+      }
       if (input === 'exempt') assert.equal(await $('.sf-request:visible').count(), 0);
     }
     await click('.sf-request');
     assert.equal(await text('.sf-kind'), 'Check my building');
     assert.equal(await primary.inputValue(), '', 'A failed lookup cannot reuse a previous parcel');
+    // A different, unidentified building must not inherit another lot's details.
+    const problems = [];
+    function verify(value, description) {
+      if (!value) problems.push(description);
+    }
+    verify(await $('.sf-notes').inputValue() === '' && await $('#email').inputValue() === '',
+      'Unrelated failed search cannot inherit the previous lot’s note or contact');
+    await contact();
+    if (!await $('.sf-notes').isVisible()) await click('.sf-extra summary');
+    await $('.sf-notes').fill('Check this address');
     await primary.fill(buildingAddress);
     await click('.sf-send');
     await visible('#form-message.success');
-    assert.match(submissions.at(-1).message, /Check my building requested for 100 Test St.*\nOriginal lookup: not_found\nKeep this note/);
+    assert.match(submissions.at(-1).message, /Check my building requested for 100 Test St.*\nOriginal lookup: not_found\nCheck this address/);
     assert.doesNotMatch(submissions.at(-1).message, /2025|0001/);
     for (const file of [sf, ab]) {
       const count = submissions.length;
       await visit(file);
       await click(file === sf ? '.nav-cta' : '.sf-ab-start');
+      assert.ok((await $('#contact-title').boundingBox()).y >= (await $('.site-header').boundingBox()).height,
+        'The sticky site menu leaves the direct quote title visible on ' + file);
       assert.equal(await $('#name').inputValue(), '');
       await contact();
       await click('.sf-portfolio');
@@ -492,9 +673,66 @@ const server = createServer(fontRoot);
         'website_contact_form_california_benchmarking');
     }
 
-    const problems = [];
-    function verify(value, description) {
-      if (!value) problems.push(description);
+    // Going Back through another service restores the same open quote,
+    // without combining its contact with the California form.
+    await visit(sf);
+    await click('.nav-cta');
+    await contact();
+    await primary.fill('12 Previous St, San Francisco, CA');
+    await $('#message').fill('Current year and last year');
+    await click('.bm-siblings a[href="/benchmarking/ab-802"]');
+    await click('.sf-ab-start');
+    assert.equal(await text('.sf-kind'), 'AB 802 filing');
+    assert.equal(await $('#email').inputValue(), '');
+    await page.goBack();
+    await visible('#contact-form');
+    assert.equal(await $('#email').inputValue(), 'manager@example.com');
+    assert.equal(await primary.inputValue(), '12 Previous St, San Francisco, CA');
+    assert.equal(await $('#message').inputValue(), 'Current year and last year');
+    // Checking a second building from the same page must not attach an
+    // existing request's details to a new parcel or discard the request.
+    await click('.sf-switch');
+    await $('.sf-select').selectOption({ label: 'Review an incorrect listing' });
+    await lookup('0001/002');
+    await visible('.sf-parked button');
+    await click('.sf-request');
+    assert.equal(await primary.inputValue(), buildingAddress);
+    assert.equal(await $('#email').inputValue(), '');
+    assert.equal(await $('#message').inputValue(), '');
+    await click('.sf-parked button');
+    assert.equal(await text('.sf-kind'), 'Review an incorrect listing');
+    assert.equal(await primary.inputValue(), '12 Previous St, San Francisco, CA');
+    assert.equal(await $('#message').inputValue(), 'Current year and last year');
+    assert.equal(await $('#email').inputValue(), 'manager@example.com');
+    assert.ok(!await $('.sf-result').isVisible(), 'The other building’s status cannot accompany a restored draft');
+    await visit(sf);
+    await lookup('0001/002');
+    await click('.sf-request');
+    await contact();
+    assert.ok(!await primary.isVisible(), 'Reuse the confirmed street first');
+    for (const detail of ['address_incomplete', 'address_check_unavailable', 'area_unavailable']) {
+      await page.route(homePath, route => route.request().method() !== 'POST' ? route.fallback() : route.fulfill({
+        status: detail === 'address_check_unavailable' ? 503 : 422,
+        headers: { 'Access-Control-Allow-Origin': '*' }, json: { detail },
+      }));
+      await click('.sf-send');
+      if (detail === 'area_unavailable') {
+        await page.waitForURL('**/waitlist?from=contact');
+        assert.equal(new URL(page.url()).search, '?from=contact');
+      } else {
+        if (detail === 'address_incomplete') {
+          await visible('#building_address-error');
+          assert.ok(await primary.evaluate(el => document.activeElement === el), 'Follow the verifier to the revealed primary input');
+          await primary.fill(buildingAddress + ' 94110');
+        } else {
+          await visible('#form-message.error');
+          assert.match(await text('#form-message'), /try again/i);
+        }
+        assert.equal(await $('#email').inputValue(), 'manager@example.com');
+        assert.equal(await text('.sf-kind'), 'Filing correction');
+        assert.ok(await primary.isEditable() && !await $('#form-message.success').isVisible());
+      }
+      await page.unroute(homePath);
     }
     // The arithmetic and API response cases are independent of layout.
     const compare = async value => {
@@ -514,6 +752,7 @@ const server = createServer(fontRoot);
     await visit(guide);
     await click('.eg-compare');
     assert.equal(await text('.eg-rank'), '61st percentile');
+    assert.match(await text('.eg-meaning'), /example/i, 'Distinguish the sample from a looked-up score');
     assert.match(await text('.eg-legend'), /Lower is better\s+Higher energy use/);
     const gradient = await $('.eg-scale .eg-track').evaluate(el => getComputedStyle(el).backgroundImage);
     assert.match(gradient, /^linear-gradient\(90deg/);
@@ -536,7 +775,12 @@ const server = createServer(fontRoot);
     assert.equal(await $('#eg-method').getAttribute('open'), '');
     await compare('100 Test St');
     assert.equal(await text('.eg-rank'), '61st percentile');
-    assert.doesNotMatch(await text('.eg-result'), /reports/);
+    assert.doesNotMatch(await text('.eg-result'), /\d+ reports/);
+    assert.equal(await text('.eg-street'), '100 Test St');
+    assert.match(await text('.eg-year'), /APN 0001\/002/);
+    assert.equal(await text('.eg-change'), 'Change building');
+    assert.ok(await $('.eg-result-help .bench-warning').isVisible());
+    await warning();
     await $('#eg-address').fill('different');
     assert.equal(await $('.eg-plot:visible').count(), 0);
     await compare('lots');
@@ -566,7 +810,10 @@ const server = createServer(fontRoot);
       await click(width === 390 ? '.eg-help' : '.eg-quote');
       await page.waitForURL(origin + '/benchmarking#benchmarking-contact');
       await visible('#contact-form');
-      verify(await $('#message').inputValue() === '100 Test St · APN 0001/002', 'Keep the matched record and APN at ' + width);
+      verify(await primary.inputValue() === buildingAddress && await text('.sf-summary strong') === '100 Test St · APN 0001/002',
+        'Keep the matched record and APN at ' + width);
+      assert.ok(!await primary.isVisible() && !await $('#message').isVisible());
+      await click('.sf-portfolio');
       await $('#message').fill('Existing portfolio');
       await contact();
       if (width === 390) await click('.sf-close');
@@ -584,9 +831,40 @@ const server = createServer(fontRoot);
     await $('#eg-address').fill('missing_data');
     await click('.eg-search');
     await page.getByText(/no usable Site EUI/).waitFor();
+    await click('.eg-compare');
+    await $('.eg-value').fill('35');
+    assert.doesNotMatch(await text('.eg-meaning'), /example/i, 'A manually supplied value may match the example');
     await click('.eg-help');
     await visible('#contact-form');
-    verify(await $('#message').inputValue() === '101 Test St · APN 0001/003', 'Keep the address and APN even without a reading');
+    verify(await primary.inputValue() === '101 Test St, San Francisco, CA' &&
+      await text('.sf-summary strong') === '101 Test St · APN 0001/003', 'Keep the address and APN even without a reading');
+
+    await contact();
+    await click('.sf-comparison');
+    await compare('100 Test St');
+    await click('.eg-help');
+    await visible('.sf-conflict');
+    assert.match(await text('.sf-conflict'), /101 Test St.*100 Test St/);
+    await click('.sf-start');
+    assert.equal(await primary.inputValue(), buildingAddress);
+    assert.equal(await $('#email').inputValue(), '');
+    await click('.sf-parked button');
+    assert.equal(await primary.inputValue(), '101 Test St, San Francisco, CA');
+    assert.equal(await $('#email').inputValue(), 'manager@example.com');
+    await click('.sf-proposal a');
+    await page.goBack();
+    verify(!await $('.sf-conflict').isVisible() && await primary.inputValue() === '101 Test St, San Francisco, CA',
+    'Back to the quote must not replay an already resolved comparison handoff');
+
+    await visit(guide);
+    await compare('100 Test St');
+    await page.evaluate(() => Object.defineProperty(window, 'sessionStorage', {
+      get() { throw new DOMException('Disabled', 'SecurityError'); },
+    }));
+    await click('.eg-help');
+    await visible('#contact-form');
+    assert.equal(await primary.inputValue(), '', 'With storage blocked, ask for a fresh street');
+    assert.equal(page.url(), origin + '/benchmarking#benchmarking-contact');
 
     // Follow a reporting ID directly and verify the intercepted quote, not just the chart.
     await visit(guide);
@@ -596,11 +874,11 @@ const server = createServer(fontRoot);
     await click('.eg-quote');
     await visible('#contact-form');
     await contact();
-    await primary.fill(buildingAddress);
+    assert.equal(await primary.inputValue(), buildingAddress, 'Direct reporting ID supplies its complete street');
     await click('.sf-send');
     await visible('#form-message.success');
     const inquiry = submissions.at(-1);
-    verify(inquiry.message.includes('100 Test St · APN 0001/002-A'),
+    verify(inquiry.message.includes('APN 0001/002-A') && inquiry.building_address === buildingAddress,
       'Direct reporting ID survives the submitted quote at a shared street address');
     assert.doesNotMatch(inquiry.page_url, /Test|0001/);
 
@@ -610,7 +888,7 @@ const server = createServer(fontRoot);
     await visible('.eg-found');
     await click('.eg-help');
     await visible('#contact-form');
-    assert.equal(await $('#message').inputValue(), '100 Test St', 'No parcel label without a returned APN');
+    assert.equal(await text('.sf-summary strong'), '100 Test St', 'No parcel label without a returned APN');
 
     await visit(sf);
     await lookup('0001/002');
@@ -623,6 +901,7 @@ const server = createServer(fontRoot);
       'An untouched quote keeps the selected building and service on a comparison round trip');
     assert.equal(await $('#name').inputValue(), '');
     const quoteMessage = () => $('#contact-form').evaluate(form => new FormData(form).get('message'));
+    await click('.sf-edit');
     await primary.fill('100 Test Street, San Francisco, CA');
     verify((await quoteMessage()).includes('APN 0001/002'), 'A restored APN survives expanding St to Street');
     await primary.fill(replacement);
@@ -640,6 +919,7 @@ const server = createServer(fontRoot);
     await visit(sf);
     await lookup('0001/004');
     await click('.sf-request');
+    await click('.sf-edit');
     await primary.fill('100 North Test Avenue Southwest, Apt 9, San Francisco, CA 94110');
     verify((await quoteMessage()).includes('APN 0001/004'), 'Expanded directions and suffix keep the selected APN');
     for (const other of ['102 N Test Ave SW', '100 S Test Ave SW', '100 N Test St SW', '100 N Test Ave SE']) {
@@ -668,7 +948,7 @@ const server = createServer(fontRoot);
     await click('.eg-help');
     await visible('#contact-form');
     assert.equal(await $('#message').inputValue(), '', 'An empty quote stays empty after a comparison round trip');
-    assert.equal(await text('.sf-kind'), 'Full annual filing');
+    assert.equal(await text('.sf-kind'), 'Annual filing service');
     assert.ok(!await $('#quote-by-email').isVisible(), 'Working form hides the email fallback');
 
     // A Back restore from the page cache resumes the very same form. Simulate
@@ -775,7 +1055,7 @@ const server = createServer(fontRoot);
     verify(await $('#message').isVisible() && (await $('#message').inputValue()).includes('2 Sample Ave'),
       'A typed portfolio remains editable when opening a building quote');
     const single = await $('#contact-form').evaluate(form => new FormData(form).get('message'));
-    verify(single.includes('Full annual filing requested for 100 Test St') && single.includes('1 Sample Ave\n2 Sample Ave'),
+    verify(single.includes('Annual filing service requested for 100 Test St') && single.includes('1 Sample Ave\n2 Sample Ave'),
       'A building quote includes the typed description');
     await click('.sf-switch');
     await $('.sf-select').selectOption({ label: 'Portfolio quote' });
@@ -833,6 +1113,95 @@ const server = createServer(fontRoot);
     verify((await $('#message').inputValue()).includes('Three buildings on Main'),
       'Comparison round trip preserves typed details after lookup');
 
+    // Current-page navigation must keep all fields, even with campaign parameters.
+    for (const file of [sf, ab]) {
+      await visit(file + '?utm_source=fixture#benchmarking-contact');
+      await contact();
+      await primary.fill(buildingAddress);
+      await $('#message').fill('Both years');
+      await click('.sf-extra summary');
+      await $('#phone').fill('4155550101');
+      await $('.sf-notes').fill('Manager on site');
+      const values = () => $('#contact-form').evaluate(form =>
+        [...form.querySelectorAll('input:not([type=hidden]),textarea,select')].map(field => field.value));
+      const before = await values();
+      await click('.bm-siblings [aria-current="page"]');
+      verify(await $('#contact-form').isVisible() && JSON.stringify(before) === JSON.stringify(await values()),
+        file + ' keeps the quote on the current page');
+    }
+    // A street can cover two parcels. Neither a different lot nor a different
+    // street should inherit notes. A same-parcel recheck is covered above.
+    for (const parcel of ['0001/003', '0001/004']) {
+      await visit(sf);
+      await lookup('0001/002');
+      await click('.sf-request');
+      await contact();
+      await click('.sf-extra summary');
+      await $('.sf-notes').fill('Roof on lot two');
+      await click('.sf-change');
+      await lookup(parcel);
+      await click('.sf-request');
+      verify(await $('#email').inputValue() === '' && !(await quoteMessage()).includes('Roof on lot two')
+        && (await quoteMessage()).includes('APN ' + parcel), 'Separate notes for ' + parcel);
+      if (!await $('.sf-parked button').isVisible()) {
+        problems.push('Missing previous lot after changing to ' + parcel);
+        continue;
+      }
+      await click('.sf-parked button');
+      verify((await quoteMessage()).includes('APN 0001/002') && await $('.sf-notes').inputValue() === 'Roof on lot two'
+        && await text('.sf-kind') === 'Filing correction', 'Recover the original lot and service after ' + parcel);
+    }
+    await visit(sf);
+    await click('.nav-cta');
+    await primary.fill('10 Earlier St, San Francisco, CA');
+    await $('#message').fill('Earlier request');
+    await lookup('0001/002');
+    await click('.sf-portfolio');
+    await $('#message').fill('Second portfolio');
+    await lookup('0001/004');
+    await click('.sf-request');
+    await click('.sf-parked button');
+    verify(await $('#message').inputValue() === 'Second portfolio', 'Recover the second of three requests');
+    await click('.sf-parked button');
+    verify(await $('#message').inputValue() === 'Earlier request', 'Recover the first of three requests');
+
+    // A late lookup may finish even if the browser has already sent an abort.
+    await visit(guide);
+    await compare('100 Test St');
+    await click('.eg-help');
+    await visible('#contact-form');
+    await contact();
+    await page.evaluate(() => {
+      const fetch = window.fetch.bind(window);
+      window.fetch = (url, options) => String(url).endsWith('/benchmarking/lookup') ? new Promise(resolve => {
+        window.finishLookup = () => resolve(Response.json({
+          outcome: 'matched', address: '200 Other St', apn: '0001/004', year: 2025, status: 'Complied',
+        }));
+      }) : fetch(url, options);
+    });
+    await $('#sf-address').fill('0001/004');
+    await $('#sf-address').press('Enter');
+    await page.waitForFunction(() => Boolean(window.finishLookup));
+    await click('.nav-cta');
+    const pendingContact = '**/api/contact/submissions';
+    let releaseQuote;
+    const holdQuote = new Promise(resolve => { releaseQuote = resolve; });
+    await page.route(pendingContact, async route => {
+      if (route.request().method() === 'POST') await holdQuote;
+      await route.fallback();
+    });
+    await click('.sf-send');
+    await visible('.sf-send:disabled');
+    await page.evaluate(() => window.finishLookup());
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
+    verify(await primary.inputValue() === buildingAddress && await $('#email').inputValue() === 'manager@example.com'
+      && !await $('.sf-result').isVisible(), 'Late lookup must leave the pending quote untouched');
+    releaseQuote();
+    await visible('#form-message.success');
+    verify(!await $('.sf-result').isVisible() && submissions.at(-1).building_address === buildingAddress,
+      'Confirm only the submitted building');
+    await page.unroute(pendingContact);
+
     await visit(sf);
     await lookup('100 Test St');
     await click('.sf-request');
@@ -849,7 +1218,7 @@ const server = createServer(fontRoot);
     verify(await $('.sf-change').isDisabled() && await $('.sf-switch').isDisabled() && !await $('#email').isEditable(),
       'Pending quote locks its building, service and draft');
     await $('.sf-portfolio').evaluate(link => link.click());
-    verify(await $('.sf-result').isVisible() && await text('.sf-kind') === 'Full annual filing',
+    verify(await $('.sf-result').isVisible() && await text('.sf-kind') === 'Annual filing service',
       'Portfolio link cannot change a pending quote');
     finish();
     await visible('#form-message.success');
@@ -868,6 +1237,8 @@ const server = createServer(fontRoot);
       await route.fallback();
     });
     await visit(guide);
+    await compare('missing_data');
+    assert.ok(!await $('.eg-plot').isVisible(), 'Do not display a sample for a missing reading while the reference loads');
     await $('#eg-address').fill('revised');
     await click('.eg-search');
     await visible('.eg-found');
@@ -886,7 +1257,7 @@ const server = createServer(fontRoot);
     await $('.eg-matches button').last().click();
     await click('.eg-help');
     await visible('#contact-form');
-    verify((await $('#message').inputValue()).includes('100 Test St · APN 0001/003'),
+    verify((await text('.sf-summary strong')).includes('100 Test St · APN 0001/003'),
       'The selected reporting ID must reach the quote');
     const unavailableLookup = url => url.pathname === '/benchmarking.js';
     await page.route(unavailableLookup, route => route.abort());

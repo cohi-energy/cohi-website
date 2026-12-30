@@ -579,6 +579,9 @@ function showFieldError(id, text) {
     const error = document.getElementById(`${id}-error`);
     if (input) {
         if (text) {
+            if (id === 'building_address' && input.dispatchEvent) {
+                input.dispatchEvent(new Event('cohi:address-error'));
+            }
             input.setAttribute('aria-invalid', 'true');
         } else {
             input.removeAttribute('aria-invalid');
@@ -1058,7 +1061,12 @@ if (contactForm) {
             // staring at a spinner for a submission that already succeeded, and
             // retrying creates duplicates. A dropped submission (the honeypot)
             // gets the same message, so a bot learns nothing from it.
-            showMessage('Thanks. We received your request and will reach out shortly.', 'success');
+            const confirmation = form.dataset?.inquiry === 'check'
+                ? 'Request received. We’ll review your question and reply by email.'
+                : form.dataset?.inquiry === 'quote'
+                    ? 'Request received. We’ll review your building details and email your quote.'
+                    : 'Thanks. We received your request and will reach out shortly.';
+            showMessage(confirmation, 'success');
             form.reset();
             resetFieldChecks();
 

@@ -43,7 +43,9 @@ function cohiBrowserSendsPrivacySignal() {
 // pages and plain campaign tags are safe to repeat here (docs/analytics/).
 var COHI_LANDING_PATHS = [
     '/', '/index.html', '/benchmarking', '/benchmarking.html',
-    '/ca-benchmarking', '/ca-benchmarking.html',
+    '/ca-benchmarking', '/ca-benchmarking.html', '/benchmarking/',
+    '/benchmarking/compare', '/benchmarking/compare.html',
+    '/benchmarking/ab-802', '/benchmarking/ab-802.html',
     '/california-ab-802-benchmarking', '/california-ab-802-benchmarking.html'
 ];
 

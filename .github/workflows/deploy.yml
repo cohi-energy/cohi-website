@@ -55,6 +55,8 @@ jobs:
             --exclude 'README.md' --exclude 'dev.sh' \
             --exclude 'config.template.js' --exclude 'tests' \
             ./ _site/
+          # Also handle hosts that resolve the nested service directory first.
+          cp _site/benchmarking.html _site/benchmarking/index.html
           sed -i "s/styles\.css?v=[0-9a-zA-Z-]*/styles.css?v=${GITHUB_SHA:0:8}/" _site/index.html
           sed -i "s/script\.js?v=[0-9a-zA-Z-]*/script.js?v=${GITHUB_SHA:0:8}/" _site/index.html
 

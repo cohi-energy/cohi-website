@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compare San Francisco Building Energy Use | Cohi Energy</title>
+    <meta name="description" content="Look up a San Francisco building or enter its Site EUI. See how its energy use per square foot compares with similar buildings in the same year.">
+    <link rel="canonical" href="https://cohi.energy/benchmarking/compare">
+    <meta name="theme-color" content="#faf8f1">
+
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://cohi.energy/benchmarking/compare">
+    <meta property="og:site_name" content="Cohi">
+    <meta property="og:title" content="Compare San Francisco Building Energy Use | Cohi Energy">
+    <meta property="og:description" content="Look up a San Francisco building or enter its Site EUI. See how its energy use per square foot compares with similar buildings in the same year.">
+    <meta property="og:image" content="https://cohi.energy/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Compare San Francisco Building Energy Use | Cohi Energy">
+    <meta name="twitter:description" content="Look up a San Francisco building or enter its Site EUI. See how its energy use per square foot compares with similar buildings in the same year.">
+    <meta name="twitter:image" content="https://cohi.energy/assets/og-image.png">
+
+    <script>
+        // Normalize legacy campaign links before analytics.
+        document.documentElement.classList.add('bm-loading');
+        document.documentElement.classList.add('bm-loading-fonts');
+        document.addEventListener('DOMContentLoaded', () => {
+            document.documentElement.classList.remove('bm-loading');
+            document.fonts.ready.then(() => document.documentElement.classList.remove('bm-loading-fonts'));
+        });
+        if (location.pathname === '/benchmarking/compare.html') {
+            history.replaceState(history.state, '', '/benchmarking/compare' + location.search + location.hash);
+        }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@500;600;700&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" type="image/svg+xml" href="/assets/brand/favicon.svg">
+    <link rel="stylesheet" href="/assets/brand/brand.css">
+    <link rel="stylesheet" href="/styles.css?v=101">
+
+    <script src="/config.js" defer></script>
+    <script src="/posthog.js" defer></script>
+    <script src="/turnstile.js?v=1" defer></script>
+    <script src="/navigation.js" defer></script>
+
+    <link rel="stylesheet" href="/benchmarking.css?v=32">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "How does your building’s energy use compare?",
+      "url": "https://cohi.energy/benchmarking/compare",
+      "publisher": {
+        "@id": "https://cohi.energy/#organization"
+      }
+    }
+    </script>
+    <script type="application/ld+json" id="page-data">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://cohi.energy/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "How does your building’s energy use compare?",
+              "item": "https://cohi.energy/benchmarking/compare"
+            }
+          ]
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "What does the percentile tell me?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Lower is better for energy use per square foot. A building toward the green end uses less than most of its comparison group. A building toward the red end uses more. The center dot marks the median, or 50th percentile. We count the reports with a lower Site EUI, add half of those with the same reading, then divide by the number of reports. We round to the nearest whole percentile. Each qualifying report counts once, including your own if it’s in the group. This is Cohi’s local comparison. An ENERGY STAR score uses a different method."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How does the address lookup work?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Enter the building’s street address. If several records share it, choose the one that matches your lot. We use the latest Site EUI from a report marked “Complied” and compare it with other reports from that year. Some addresses only have older readings. For building types in our 2025 calculator, we use the November 2026 reference for both address and manual comparisons. A later city update can change a building’s reading. Other years and broader groups use the city data from our latest refresh. If there’s no match, check the address on your notice or enter the Site EUI from your 2025 report. A missing reading doesn’t tell you whether a filing is due."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What if my number is high?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Check the floor area and meter list first. A meter counted twice can raise the result. If the records look right, consider changes in occupancy, hours or equipment. The comparison alone can’t tell you what you could save or whether a filing is due."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which number should I use from my report?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Look for the whole building’s Site EUI for 2025, without weather adjustments. Source EUI includes energy used to generate and deliver power, so it gives a different result. Site energy use intensity is the energy your building used in a year, in thousands of British thermal units (kBtu), divided by its gross floor area in square feet. A bill for the lobby and garage alone leaves out the apartments."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Which buildings are similar to mine?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Choose the building use on your report. The city groups some multifamily housing under “Mixed Residential.” We keep those reports separate from “Multifamily” and compare commercial offices with commercial offices. The address lookup also covers other building types. With fewer than 10 qualifying reports in a group, we show a broader comparison for that year and name it on the chart. The data doesn’t identify HOA ownership. Hours of operation, occupancy and equipment can all affect the comparison."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "What do the median and middle 50% mean?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "The median is the midpoint when you sort the reports from lowest to highest Site EUI. The middle 50% is the range left after setting aside the lowest and highest quarters. For example, a Site EUI of 35 puts a multifamily building at the 61st percentile for 2025."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "How did Cohi select the reports?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "We used DataSF’s public reports for energy used in 2025. The city dated the records November 13, 2026, and loaded them on December 11, 2026. We excluded missing reports, exemptions and reports with insufficient data. We required positive floor area and energy use. We limited Site EUI to 1 through 1,000 to screen for unusual readings. Cohi chose those limits for this comparison. We counted each reporting ID once and gave each report equal weight. We calculated the 25th, 50th and 75th percentiles by linear interpolation, then rounded to one decimal place. The manual calculator also includes other building types with at least 10 qualifying reports for 2025. We apply the same filters to each group. For the address lookup, we build separate comparison groups for each year and building use. Older records can omit total energy use, so we check it when available. A reading outside the comparison range gets a note so you can check the original report."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Does this tell me if I need to file?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Filing rules depend on the building and reporting year. A Site EUI comparison can’t establish whether you need to file, confirm approval or predict savings. Check my SF building or compare San Francisco and California requirements."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
+</head>
+<body>
+    <a class="sf-skip" href="#main">Skip to content</a>
+    <header class="site-header">
+        <div class="nav-shell">
+            <a href="/" class="brand" aria-label="COHI ENERGY home" data-auth-aware-home-link>
+                <img src="/assets/brand/brand-lockup-dark.svg" alt="COHI ENERGY" class="brand-lockup-img">
+            </a>
+            <nav class="site-nav" id="site-nav" aria-label="Primary">
+                <a href="/#bill-story">How it works</a>
+                <a href="/#plans">Who it's for</a>
+                <a href="/benchmarking">Benchmarking</a>
+                <a href="#eg-faq">FAQ</a>
+                <a href="/benchmarking#benchmarking-contact">Contact</a>
+            </nav>
+            <a href="/benchmarking#benchmarking-contact" class="nav-cta" data-cta-destination="contact_form" data-cta-location="sticky_nav">Get a quote</a>
+            <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+                <span class="nav-toggle-bar" aria-hidden="true"></span>
+                <span class="nav-toggle-bar" aria-hidden="true"></span>
+                <span class="nav-toggle-bar" aria-hidden="true"></span>
+            </button>
+        </div>
+    </header>
+    <main class="sf-guide" id="main" tabindex="-1">
+      <section class="sf-top sf-body eg-intro" aria-labelledby="eg-title">
+        <div class="sf-flow">
+          <!-- bm:siblings -->
+        <nav class="bm-siblings" aria-label="Benchmarking"><a href="/benchmarking">SF filing</a><a href="/benchmarking/ab-802">California AB 802</a><a href="/benchmarking/compare" aria-current="page">Compare energy use</a></nav>
+          <h1 id="eg-title">How does your building’s energy use compare?</h1>
+          <p class="sf-lead">Look up your address or use the number on your energy report. We’ll compare your building’s annual energy use per square foot with other San Francisco buildings. <strong>Lower is better.</strong></p>
+          <!-- bm:lookup -->
+        <form class="bench-search eg-lookup" novalidate hidden>
+          <label class="bench-label" for="eg-address">SF address or parcel number (APN)</label>
+          <div class="bench-control">
+            <input id="eg-address" class="bench-input eg-address" type="text"
+                   placeholder="Street address or APN" autocomplete="off" required spellcheck="false" maxlength="240"
+                   role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="eg-suggestions"
+                   aria-describedby="eg-message eg-warning">
+            <button class="eg-search sf-main" type="submit">Compare</button>
+          </div>
+          <ul class="bench-options" id="eg-suggestions" role="listbox" aria-label="SF addresses with energy readings" hidden></ul>
+          <div id="eg-message" class="bench-caption eg-note" role="status" aria-live="polite">We’ll look for the latest site energy use intensity (Site EUI) in the city’s public reports.</div>
+          <div class="eg-matches" role="group" aria-label="Choose your building record" hidden></div>
+        </form>
+        <p class="bench-warning" id="eg-warning">* This best-effort comparison may be incomplete. Confirm your filing requirements with <a class="sf-ref" href="https://www.sfenvironment.org/ebo-compliance-lookup" target="_blank" rel="noopener noreferrer">SF Environment’s official EBO lookup</a>.</p>
+<!-- /bm:lookup -->
+          <div class="sf-actions eg-actions">
+            <button type="button" class="eg-retry sf-link" hidden>Try again</button>
+            <a class="eg-compare sf-link" href="#eg-demo">Enter Site EUI</a>
+            <a class="eg-help sf-link" href="/benchmarking#benchmarking-contact" data-cta-destination="contact_form" data-cta-location="benchmarking_comparison">Get filing help</a>
+          </div>
+        </div>
+        <figure class="eg-figure">
+          <figcaption id="eg-caption">San Francisco building data</figcaption>
+          <p class="eg-units" id="eg-units">2025 Site EUI · kBtu per square foot per year</p>
+          <table class="eg-table" aria-labelledby="eg-caption" aria-describedby="eg-units eg-key">
+            <thead><tr><th scope="col">Building type</th><th scope="col">Median</th><th scope="col">Middle 50%</th></tr></thead>
+            <tbody>
+              <tr style="--q1:23.2;--median:31.5;--q3:39.7">
+                <th scope="row">
+                  <div class="eg-type">
+                    <svg viewBox="0 0 80 68" aria-hidden="true">
+                      <circle cx="37" cy="34" r="31" fill="var(--sf-lightmint)"/>
+                      <circle cx="60" cy="17" r="10" fill="var(--sf-yellow)"/>
+                      <path d="M8 59V28h18v31m24 0V31l10-6 10 6v28" fill="var(--sf-teal)"/>
+                      <path d="M12 34h5v5h-5zm0 10h5v5h-5zm46-9h5v6h-5zm0 10h5v6h-5z" fill="var(--sf-yellow)"/>
+                      <path d="M20 59V15h34v44" fill="var(--surface)"/>
+                      <path d="M17 12h40v6H17zm3 35h34v3H20z" fill="var(--sf-orange)"/>
+                      <path d="M25 23h5v6h-5zm10 0h5v6h-5zm10 0h5v6h-5zM25 35h5v6h-5zm10 0h5v6h-5zm10 0h5v6h-5zM33 50h9v9h-9z" fill="var(--sf-pine)"/>
+                      <path d="M3 59h74" stroke="var(--sf-pine)" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <div><strong>Multifamily</strong></div>
+                  </div>
+                </th>
+                <td>31.5</td><td>23.2 to 39.7<span class="eg-track" aria-hidden="true"><i class="eg-middle"></i><i class="eg-mid"></i></span></td>
+              </tr>
+              <tr style="--q1:19.9;--median:31.8;--q3:48.1">
+                <th scope="row">
+                  <div class="eg-type">
+                    <svg viewBox="0 0 80 68" aria-hidden="true">
+                      <circle cx="39" cy="34" r="31" fill="var(--accent-soft)"/>
+                      <circle cx="18" cy="18" r="10" fill="var(--sf-yellow)"/>
+                      <path d="M14 59V26h19v33m-3 0V14h35v45" fill="var(--sf-teal)"/>
+                      <path d="M28 11h39v6H28zM12 24h18v5H12z" fill="var(--sf-pine)"/>
+                      <path d="M19 32h6v5h-6zm17-11h6v5h-6zm9 0h6v5h-6zm9 0h6v5h-6zM36 31h6v5h-6zm9 0h6v5h-6zm9 0h6v5h-6z" fill="var(--surface)"/>
+                      <path d="M13 43h54v16H13z" fill="var(--sf-pine)"/>
+                      <path d="M18 47h15v9H18zm20 0h7v12h-7zm12 0h12v9H50z" fill="var(--sf-lightmint)"/>
+                      <path d="M14 38h51l4 7H10z" fill="var(--sf-orange)"/>
+                      <path d="M21 38h7l-1 7h-8zm15 0h7v7h-7zm15 0h7l2 7h-8z" fill="var(--surface-strong)"/>
+                      <path d="M3 59h74" stroke="var(--sf-pine)" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <div><strong>Mixed residential</strong></div>
+                  </div>
+                </th>
+                <td>31.8</td><td>19.9 to 48.1<span class="eg-track" aria-hidden="true"><i class="eg-middle"></i><i class="eg-mid"></i></span></td>
+              </tr>
+              <tr style="--q1:19.5;--median:30.6;--q3:43.9">
+                <th scope="row">
+                  <div class="eg-type">
+                    <svg viewBox="0 0 80 68" aria-hidden="true">
+                      <circle cx="39" cy="34" r="31" fill="var(--sf-lightmint)"/>
+                      <circle cx="54" cy="17" r="11" fill="var(--sf-yellow)"/>
+                      <path d="M9 59V33h20v26m21 0V28h19v31" fill="var(--sf-mint)"/>
+                      <path d="M22 59V15l23-8 8 8v44" fill="var(--sf-teal)"/>
+                      <path d="M45 7l8 8v44h-8zM6 59h68" fill="var(--sf-pine)"/>
+                      <path d="M27 20h14m-14 7h14m-14 7h14m-14 7h14m-14 7h14m16-12h8m-8 7h8m-8 7h8" fill="none" stroke="var(--surface)" stroke-width="3"/>
+                      <path d="M28 53h12v6H28zM13 39h5v5h-5zm0 9h5v5h-5z" fill="var(--sf-yellow)"/>
+                      <path d="M3 59h74" stroke="var(--sf-pine)" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <div><strong>Office</strong></div>
+                  </div>
+                </th>
+                <td>30.6</td><td>19.5 to 43.9<span class="eg-track" aria-hidden="true"><i class="eg-middle"></i><i class="eg-mid"></i></span></td>
+              </tr>
+            </tbody>
+          </table>
+          <p id="eg-key" class="eg-key">Dots show the median on a scale of 0 to 60.</p>
+          <a href="#eg-method" class="eg-method-link sf-ref">How we selected the reports</a>
+        </figure>
+      </section>
+      <section class="eg-demo" id="eg-demo" tabindex="-1" aria-label="Site EUI percentile comparison">
+        <div class="eg-try">
+          <h2 id="eg-demo-title">Use the number on your report</h2>
+          <p class="eg-prompt">This example uses a 2025 Site EUI of 35 for a multifamily building.</p>
+          <div class="eg-controls" hidden>
+            <label>Building type
+              <select class="eg-group">
+                <option>Multifamily</option>
+                <option>Mixed residential</option>
+                <option>Office</option>
+              </select>
+            </label>
+            <label>2025 Site EUI
+              <input class="eg-value" type="number" min="1" max="1000" step="any" value="35" inputmode="decimal" autocomplete="off" aria-describedby="eg-input-unit">
+            </label>
+          </div>
+          <div class="eg-meta" hidden><span id="eg-input-unit">kBtu/ft² per year</span><button class="eg-reset" type="button" hidden>Reset example</button></div>
+        </div>
+        <div class="eg-found" hidden>
+          <div class="sf-pair">
+            <h2 class="eg-street"></h2>
+            <button type="button" class="eg-change sf-link">Change building</button>
+          </div>
+          <p class="eg-year"></p>
+          <p class="eg-score"><strong></strong> <span>Site EUI</span></p>
+          <p class="eg-source">kBtu per square foot per year</p>
+          <p class="eg-caution" hidden></p>
+          <div class="eg-alternatives">
+            <button type="button" class="eg-manual">Enter Site EUI</button>
+          </div>
+        </div>
+        <div class="eg-reading">
+          <div class="eg-result" role="status" aria-live="polite" aria-atomic="true">
+            <p class="eg-context">2025 · Multifamily</p>
+            <p class="eg-rank">61st percentile</p>
+            <div class="eg-plot" style="--rank:61.02941176%">
+              <div class="eg-scale" aria-hidden="true">
+                <span class="eg-track"><i class="eg-mid"></i><i class="eg-pin"></i></span>
+                <div class="eg-axis"><span>0</span><span>25</span><span>Median</span><span>75</span><span>100</span></div>
+              </div>
+              <div class="eg-legend"><span>Lower is better</span><span>Higher energy use</span></div>
+            </div>
+            <p class="eg-meaning">This example used more energy per square foot than about 61% of comparable SF multifamily buildings that year.</p>
+          </div>
+        </div>
+        <div class="eg-result-help" hidden>
+          <a class="sf-link" href="/benchmarking#benchmarking-contact" data-cta-destination="contact_form" data-cta-location="benchmarking_result">Get filing help</a>
+        </div>
+      </section>
+      <section class="sf-faqs" id="eg-faq" aria-labelledby="eg-about">
+        <div class="eg-about">
+          <h2 id="eg-about">About the numbers</h2>
+          <p>We use San Francisco’s <a href="https://data.sf.gov/Energy-and-Environment/Existing-Buildings-Energy-Performance-Ordinance-Re/96ck-qcfe" target="_blank" rel="noopener noreferrer" class="sf-ref">public energy reports from DataSF</a>. The table shows Site EUI for three building types in 2025.</p>
+        </div>
+        <div class="sf-questions">
+          <details>
+            <summary>What does the percentile tell me?</summary>
+            <p>Lower is better for energy use per square foot. A building toward the green end uses less than most of its comparison group. A building toward the red end uses more. The center dot marks the median, or 50th percentile.</p>
+            <p>We count the reports with a lower Site EUI, add half of those with the same reading, then divide by the number of reports. We round to the nearest whole percentile. Each qualifying report counts once, including your own if it’s in the group.</p>
+            <p>This is Cohi’s local comparison. An ENERGY STAR score uses a different method.</p>
+          </details>
+          <details>
+            <summary>How does the address lookup work?</summary>
+            <p>Enter the building’s street address. If several records share it, choose the one that matches your lot. We use the latest Site EUI from a report marked “Complied” and compare it with other reports from that year. Some addresses only have older readings.</p>
+            <p>For building types in our 2025 calculator, we use the November 2026 reference for both address and manual comparisons. A later city update can change a building’s reading. Other years and broader groups use the city data from our latest refresh.</p>
+            <p>If there’s no match, check the address on your notice or enter the Site EUI from your 2025 report. A missing reading doesn’t tell you whether a filing is due.</p>
+          </details>
+          <details>
+            <summary>What if my number is high?</summary>
+            <p>Check the floor area and meter list first. A meter counted twice can raise the result. If the records look right, consider changes in occupancy, hours or equipment. The comparison alone can’t tell you what you could save or whether a filing is due.</p>
+          </details>
+          <details>
+            <summary>Which number should I use from my report?</summary>
+            <p>Look for the whole building’s <strong>Site EUI</strong> for 2025, without weather adjustments. Source EUI includes energy used to generate and deliver power, so it gives a different result.</p>
+            <p><a href="https://www.energystar.gov/buildings/benchmark/understand-metrics/what-eui" target="_blank" rel="noopener noreferrer" class="sf-ref">Site energy use intensity</a> is the energy your building used in a year, in thousands of British thermal units (kBtu), divided by its gross floor area in square feet. A bill for the lobby and garage alone leaves out the apartments.</p>
+          </details>
+          <details>
+            <summary>Which buildings are similar to mine?</summary>
+            <p>Choose the building use on your report. The city groups some multifamily housing under “Mixed Residential.” We keep those reports separate from “Multifamily” and compare commercial offices with commercial offices.</p>
+            <p>The address lookup also covers other building types. With fewer than 10 qualifying reports in a group, we show a broader comparison for that year and name it on the chart.</p>
+            <p>The data doesn’t identify HOA ownership. Hours of operation, occupancy and equipment can all affect the comparison.</p>
+          </details>
+          <details>
+            <summary>What do the median and middle 50% mean?</summary>
+            <p>The median is the midpoint when you sort the reports from lowest to highest Site EUI. The middle 50% is the range left after setting aside the lowest and highest quarters.</p>
+            <p>For example, a Site EUI of 35 puts a multifamily building at the 61st percentile for 2025.</p>
+          </details>
+          <details id="eg-method">
+            <summary>How did Cohi select the reports?</summary>
+            <p>We used <a href="https://data.sf.gov/Energy-and-Environment/Existing-Buildings-Energy-Performance-Ordinance-Re/96ck-qcfe" target="_blank" rel="noopener noreferrer" class="sf-ref">DataSF’s public reports</a> for <a class="sf-ref" href="https://www.sfenvironment.org/existing-buildings-energy-performance-ordinance" target="_blank" rel="noopener noreferrer">energy used in 2025</a>. The city dated the records November 13, 2026, and loaded them on December 11, 2026.</p>
+            <p>We excluded missing reports, exemptions and reports with insufficient data. We required positive floor area and energy use.</p>
+            <p>We limited Site EUI to 1 through 1,000 to screen for unusual readings. Cohi chose those limits for this comparison.</p>
+            <p>We counted each reporting ID once and gave each report equal weight. We calculated the 25th, 50th and 75th percentiles by linear interpolation, then rounded to one decimal place.</p>
+            <p>The manual calculator also includes other building types with at least 10 qualifying reports for 2025. We apply the same filters to each group.</p>
+            <p>For the address lookup, we build separate comparison groups for each year and building use. Older records can omit total energy use, so we check it when available. A reading outside the comparison range gets a note so you can check the original report.</p>
+          </details>
+          <details>
+            <summary>Does this tell me if I need to file?</summary>
+            <p>Filing rules depend on the building and reporting year. A Site EUI comparison can’t establish whether you need to file, confirm approval or predict savings.</p>
+            <p><a href="/benchmarking#sf-address" class="sf-ref eg-city">Check my SF building</a> or <a href="/benchmarking/ab-802" class="sf-ref eg-state">compare San Francisco and California requirements</a>.</p>
+          </details>
+        </div>
+      </section>
+      <section class="sf-outro eg-outro sf-close-panel" aria-labelledby="eg-outro-title">
+        <h2 id="eg-outro-title">Need to file your annual report?</h2>
+        <p>Cohi checks the records behind your number, prepares the report and submits it with your authorization. We follow up on city requests and prepare for next year.</p>
+        <a class="eg-quote sf-main" href="/benchmarking#benchmarking-contact" data-cta-destination="contact_form" data-cta-location="benchmarking_comparison_close">Get a quote</a>
+      </section>
+    </main>
+    <footer class="site-footer">
+        <div class="container footer-layout">
+            <div class="footer-brand-group">
+                <p class="footer-brand">
+                    <img src="/assets/brand/brand-lockup-light.svg" alt="COHI ENERGY" class="brand-lockup-img">
+                </p>
+            </div>
+            <div class="footer-contact" aria-label="Contact details">
+                <a class="footer-mail" href="mailto:contact@cohi.energy">contact@cohi.energy</a>
+                <a class="footer-phone" href="tel:+14153790018"
+                   data-cta-destination="phone" data-cta-location="footer_phone">(415) 379-0018</a>
+                <a class="footer-legal" href="https://app.cohi.energy/privacy">Privacy policy</a>
+            </div>
+        </div>
+    </footer>
+    <script src="/script.js?v=20" defer></script>
+    <script src="/benchmarking.js?v=7" defer></script>
+    <script src="/energy-comparison.js?v=4" defer></script>
+</body>
+</html>

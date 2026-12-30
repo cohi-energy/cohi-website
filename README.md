@@ -4,17 +4,17 @@ The marketing site for Cohi's bill-optimization app: free rate-plan checking and
 
 ## San Francisco EBO and California AB 802 benchmarking
 
-The homepage portfolio card links to `/benchmarking` for San Francisco EBO
-filings and `/ca-benchmarking` for statewide filings. Each
-page keeps its `.html` file on disk. GitHub Pages serves both spellings.
-Use the extensionless path in links, the sitemap, metadata and quote events.
-The former `/california-ab-802-benchmarking` address and its `.html` form
-serve a redirect to `/ca-benchmarking`. The script keeps the query and
-fragment. Visitors without JavaScript get a meta refresh and a direct link.
-Only the destination loads analytics. PostHog path cleaning groups historical
-pageviews under each short path. The separate quote event field `landing_page`
-uses the new paths for new submissions only.
-Each page has Service data and a quote form at
+The main menu opens the SF service at `/benchmarking`. The other primary pages
+are `/benchmarking/ab-802` and `/benchmarking/compare`. Use these spellings
+in links, the sitemap and metadata. Keep the HTML files and the legacy
+aliases in `scripts/benchmarking-routes.mjs`. The deploy workflow also stages
+the SF page as a directory index. Test the bare URL, slash and reload on the
+actual host before switching ad destinations. A Pages redirect uses JavaScript
+to preserve safe campaign tags and anchors. With scripts disabled the meta
+refresh and direct link reach the destination without forwarding query data.
+Only the destination loads analytics. Keep actual historical paths in reports.
+
+Each filing service has Service data and a quote form at
 `#benchmarking-contact`. Both use the shared form script. Their distinct
 sources identify the landing page in the notification and the server-side
 `benchmarking_inquiry` conversion. The header CTA must point at the local form
@@ -47,10 +47,10 @@ SF Environment verification link visible on both tools.
   result can help select a service. It never determines state coverage.
   Only a verified SF entrance outside the current EBO list can suggest that
   filing may be unnecessary. An unknown address or a service failure cannot.
-- `ca-benchmarking.html` puts gross versus conditioned area,
+- `benchmarking/ab-802.html` puts gross versus conditioned area,
   deadlines, ownership and the 24-unit examples before the service walkthrough.
   A city check is optional and opens the SF page.
-- `energy-benchmarking.html` at `/energy-benchmarking` compares a whole-building Site EUI with SF reports.
+- `benchmarking/compare.html` at `/benchmarking/compare` compares a whole-building Site EUI with SF reports.
   Its address tool uses the private history snapshot. The manual comparison
   needs only `assets/energy-2025.json`. The HTML contains the table and example.
   Every filing-help link opens the same SF quote form.
@@ -63,7 +63,8 @@ SF Environment verification link visible on both tools.
 
 `index.html` owns the header, footer and shared asset versions. After changing
 them, use `node scripts/sync-benchmarking-pages.mjs` from the repository root
-to regenerate the three static files. The generator adjusts local navigation
+to regenerate all three pages and the compatibility redirects. Update the shared
+controls in `scripts/benchmarking-components.mjs`. The generator adjusts local navigation
 and the quote action and omits the homepage tagline. The sync workflow rejects
 stale generated markup, service metadata or brand files. Brand assets still
 come from `scripts/sync-brand-assets.mjs`. Layout lives in `benchmarking.css`.
@@ -479,8 +480,8 @@ Your site will be live at: `https://cohi.energy` (or your configured domain)
 cohi/website/
 ├── index.html           # Main HTML file (all copy is in the HTML itself)
 ├── benchmarking.html    # San Francisco benchmarking service page
-├── ca-benchmarking.html # AB 802 benchmarking service page
-├── energy-benchmarking.html  # Compare a building's energy use
+├── benchmarking/ab-802.html # AB 802 benchmarking service page
+├── benchmarking/compare.html  # Compare a building's energy use
 ├── sf-benchmarking-guide.html  # How to file under the San Francisco ordinance (held back)
 ├── 404.html             # Not-found page (root-relative links, noindex)
 ├── styles.css           # Stylesheet (built entirely on assets/brand/brand.css tokens)

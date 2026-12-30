@@ -2,18 +2,18 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://cohi.energy/</loc>
-    <lastmod>2026-12-03</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
     <loc>https://cohi.energy/benchmarking</loc>
-    <lastmod>2026-12-18</lastmod>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
-    <loc>https://cohi.energy/ca-benchmarking</loc>
-    <lastmod>2026-12-18</lastmod>
+    <loc>https://cohi.energy/benchmarking/ab-802</loc>
+    <lastmod>2026-12-29</lastmod>
   </url>
   <url>
-    <loc>https://cohi.energy/energy-benchmarking</loc>
-    <lastmod>2026-12-18</lastmod>
+    <loc>https://cohi.energy/benchmarking/compare</loc>
+    <lastmod>2026-12-29</lastmod>
   </url>
 </urlset>
