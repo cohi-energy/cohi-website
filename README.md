@@ -25,6 +25,12 @@ source for the one-page US Letter brochure at `assets/cohi-benchmarking.pdf`.
 The brochure links to the existing San Francisco inquiry URL. This is a customer-facing marketing brochure, not an internal
 report packet.
 
+The existing Privacy policy footer link opens a shared browser opt-out.
+Only a reviewed, eligible visit and a saved SF or AB 802 request can qualify
+for Google Ads measurement. An unknown location leaves measurement off.
+Use the [measurement release checks](../docs/analytics/benchmarking-requests.md)
+before changing either switch. Run tests with outbound delivery intercepted.
+
 The two service pages list six companies whose buildings Cohi has benchmarked.
 The names describe building-level experience. No company logos are used.
 [FirstService Residential](https://www.fsresidential.com/california/),

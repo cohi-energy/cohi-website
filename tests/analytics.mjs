@@ -213,10 +213,16 @@ for (const hostname of ['cohi.energy', 'www.cohi.energy']) {
   }
 }
 
-// The browser's own Do Not Track or Global Privacy Control is the only switch
-// (owner decision, 2026-10-12): a browser sending either loads no analytics at
-// all, whatever the SDK version would do with it. It covers this browser only.
+// A privacy choice set on the app is effective even in an already-open tab.
+{
+  const {context,posthog} = sandbox();
+  const config = initConfig(posthog);
+  context.document.cookie = 'cohi_tracking_opt_out=1';
+  assert.equal(context.cohiAnalyticsAllowed(),false);
+  assert.equal(config.before_send({event:'$pageview'}),null);
+}
 for (const [signal, loads] of [
+  [{ cookie:'cohi_tracking_opt_out=1' }, false],
   [{ globalPrivacyControl: true }, false],
   [{ doNotTrack: '1' }, false],
   [{ doNotTrack: 'yes' }, false],
@@ -330,6 +336,7 @@ function submissionBody(calls) {
 // A browser that sends Do Not Track or GPC (or whose PostHog opted out) is not
 // correlated or linked, but the enquiry itself still reaches the team.
 for (const options of [
+  { cookie:'cohi_tracking_opt_out=1' },
   { optedOut: true },
   { doNotTrack: '1' },
   { doNotTrack: 'yes' },

@@ -69,15 +69,19 @@ jobs:
           POSTHOG_HOST: ${{ secrets.POSTHOG_HOST }}
           GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           COHI_BENCHMARKING_ENABLED: ${{ vars.COHI_BENCHMARKING_ENABLED }}
+          COHI_BENCHMARKING_ADS_ENABLED: ${{ vars.COHI_BENCHMARKING_ADS_ENABLED }}
         run: |
           echo "// Configuration file - Generated at build time from GitHub Secrets" > config.js
           echo "const POSTHOG_API_KEY = '$(echo -n "$POSTHOG_API_KEY" | tr -d '\n\r')';" >> config.js
           echo "const POSTHOG_HOST = '$(echo -n "$POSTHOG_HOST" | tr -d '\n\r')';" >> config.js
           echo "const GOOGLE_MAPS_API_KEY = '$(echo -n "$GOOGLE_MAPS_API_KEY" | tr -d '\n\r')';" >> config.js
 
-          # Basic stages and retries only. Never write the variable contents.
+          # Ads also require a separate release switch. Never echo variable contents.
           if [ "$COHI_BENCHMARKING_ENABLED" = true ]; then
             echo 'window.cohiBenchmarkingEnabled = true;' >> config.js
+            if [ "$COHI_BENCHMARKING_ADS_ENABLED" = true ]; then
+              echo 'window.cohiAdsEnabled = true;' >> config.js
+            fi
           fi
           cp config.js _site/config.js
 

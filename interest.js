@@ -89,6 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // this browser's preference. Never treat a blur as a new entry.
         input.form.addEventListener('reset', clear);
         window.addEventListener('pagehide', clear);
+        window.addEventListener('cohi-consent-change', clear);
         if (input.id !== 'building_address' && !source.endsWith('_lookup')) return;
         input.addEventListener('cohi-address-resolved', event => {
             if (blocked() || !/^[1-9]\d*[a-z]?\s+[a-z0-9]/i.test(input.value.trim())) return;
@@ -131,11 +132,13 @@ document.addEventListener('DOMContentLoaded', () => {
             watch(contact.querySelector('#email'), source);
             watch(contact.querySelector('#building_address'), source);
         }
-        window.addEventListener('pagehide', () => {
+        function stop() {
             sent.clear();
             for (const controller of pending) controller.abort();
             pending.clear();
-        });
+        }
+        window.addEventListener('pagehide', stop);
+        window.addEventListener('cohi-consent-change', stop);
     }
 
     function init() {

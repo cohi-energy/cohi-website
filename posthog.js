@@ -1,6 +1,10 @@
 // PostHog Analytics Tracking
 // Provides cross-subdomain tracking between cohi.energy and app.cohi.energy.
 
+// Save the native method before the SDK installs history-change pageviews.
+// Temporary Ads linker URLs are not visitor navigation.
+var cohiReplaceMeasurementURL = window.history?.replaceState?.bind(window.history);
+
 // Load PostHog script asynchronously and queue the methods this static site uses.
 !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
 
@@ -22,11 +26,14 @@ function hasInternalAnalyticsCookie() {
     return hasCookie(INTERNAL_ANALYTICS_COOKIE);
 }
 
-// The browser's own Do Not Track or Global Privacy Control is the only switch,
-// as in the app: a browser sending either loads no analytics at all, and it
-// covers that browser only. GPC is the opt-out signal California's CCPA
-// regulations require honouring. Current posthog-js counts both under
-// respect_dnt, but the site does not rely on the version the CDN serves.
+// Shared, functional first-party cookie set by app.cohi.energy/privacy.
+function cohiTrackingBlocked() {
+    try {
+        return hasCookie('cohi_tracking_opt_out') || cohiBrowserSendsPrivacySignal() ||
+            (typeof navigator !== 'undefined' && navigator.cookieEnabled === false);
+    } catch { return true; }
+}
+
 function cohiBrowserSendsPrivacySignal() {
     if (typeof navigator !== 'undefined' && navigator.globalPrivacyControl === true) {
         return true;
@@ -131,7 +138,7 @@ function landingClickIds(event) {
     return initial;
 }
 
-// A paid click belongs only in the dedicated consent-gated request field.
+// A paid click belongs only in the dedicated eligible request field.
 function scrubBenchmarkingProperties(properties) {
     if (!properties) return;
     for (const key of Object.keys(properties)) {
@@ -153,6 +160,7 @@ function scrubBenchmarkingProperties(properties) {
 }
 
 function scrubInitialVisit(event) {
+    if (cohiTrackingBlocked()) return null;
     if (!event) return event;
     var benchmarking = /benchmarking/.test(location.pathname);
     var initial = benchmarking ? {} : landingClickIds(event);
@@ -172,7 +180,7 @@ function scrubInitialVisit(event) {
     if (!configured || (COHI_POSTHOG_HOSTS.indexOf(location.hostname) === -1 && !devEnabled)) {
         return;
     }
-    if (cohiBrowserSendsPrivacySignal()) {
+    if (cohiTrackingBlocked()) {
         return;
     }
     var host = typeof POSTHOG_HOST !== 'undefined' ? POSTHOG_HOST : 'https://us.i.posthog.com';
@@ -221,12 +229,22 @@ function scrubInitialVisit(event) {
         }
     });
     cohiPostHogStarted = true;
+    function stopIfExcluded() {
+        if (!cohiPostHogStarted || !cohiTrackingBlocked()) return;
+        cohiPostHogStarted = false;
+        window.dispatchEvent?.(new Event('cohi-consent-change'));
+        try { posthog.opt_out_capturing?.(); } catch { /* The filter still blocks sends. */ }
+    }
+    window.addEventListener?.('focus',stopIfExcluded);
+    window.addEventListener?.('pageshow',stopIfExcluded);
+    document.addEventListener?.('visibilitychange',stopIfExcluded);
+    window.cookieStore?.addEventListener('change',stopIfExcluded);
 })();
 
 // False when PostHog is not running here (Do Not Track or GPC among the
 // reasons) or the visitor opted out: then no analytics call leaves the page.
 function cohiAnalyticsAllowed() {
-    if (!cohiPostHogStarted || cohiBrowserSendsPrivacySignal()) {
+    if (!cohiPostHogStarted || cohiTrackingBlocked()) {
         return false;
     }
     try {

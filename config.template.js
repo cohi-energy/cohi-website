@@ -14,6 +14,9 @@ const POSTHOG_HOST = '__POSTHOG_HOST__';
 // config.js to test analytics locally (events land in the production project).
 const POSTHOG_DEV_ENABLED = false;
 
+// The mirror can set window.cohiBenchmarkingEnabled and then window.cohiAdsEnabled.
+// Leave both unset locally. Only test Ads with all delivery intercepted.
+
 // Optional local override for the app origin, e.g. http://127.0.0.1:5174
 const APP_BASE_URL = '';
 

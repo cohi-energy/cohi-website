@@ -193,6 +193,18 @@ const policy = 'website-entry-2026-12';
     assert.equal(requests.length,before,'unknown opt-out status fails closed');
     assert.doesNotMatch(JSON.stringify(requests),/private|personal|notes|prior@|cancelled@|invalid@|0001\/002/);
     assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage,window.phCalls])),/example\.test|demo street|sample ave|identify|setPersonProperties/i);
+    await open('/');
+    await field('email').fill('withdrawn@example.test');
+    await page.evaluate(()=>{
+      document.cookie='cohi_tracking_opt_out=1; Path=/';
+      window.dispatchEvent(new Event('focus'));
+    });
+    await settle();
+    await open('/');
+    await field('building_address').fill('440 Demo Street');
+    await settle();
+    assert.equal(requests.length,before,'policy withdrawal blocks a pending entry and survives a reload');
+    await page.evaluate(()=>{document.cookie='cohi_tracking_opt_out=; Path=/; Max-Age=0';});
     enabled=false;
     await open('/');
     await field('email').fill('disabled@example.test');

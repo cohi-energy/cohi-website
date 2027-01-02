@@ -381,7 +381,8 @@ async function createLeadCorrelation(email) {
                 posthog_distinct_id: typeof getPostHogDistinctId === 'function' ? getPostHogDistinctId() : null,
                 posthog_session_id: typeof getPostHogSessionId === 'function' ? getPostHogSessionId() : null,
                 source: contactSource,
-                utm: currentUtmProperties()
+                // A prior conversion may have cleared the campaign URL in this tab.
+                utm: window.cohiMeasurement?.fields?.()?.utm ?? currentUtmProperties()
             })
         });
         if (!response.ok) {
@@ -1052,8 +1053,11 @@ if (contactForm) {
             // early page close costs only the lead_id person property.
             const key = formSubmission.attempt_id;
             let result;
+            let sentClick;
             if (key && window.cohiMeasurement?.isPending?.(key)) {
-                result = await submitContactForm({ ...contactPayload(formSubmission), receipt_only: true });
+                const receipt = contactPayload(formSubmission);
+                sentClick = receipt.ad_click_id;
+                result = await submitContactForm({ ...receipt, receipt_only: true });
             }
             if (!result || result.receiptMissing) {
                 if (!companyWebsite) {
@@ -1067,6 +1071,7 @@ if (contactForm) {
                     }
                 }
                 const payload = contactPayload(formSubmission);
+                sentClick = payload.ad_click_id;
                 // Keep the key pending across navigation, a lost reply or a server
                 // error. A definite refusal needs a normal verified resubmission.
                 if (key) window.cohiMeasurement?.setPending?.(key, true);
@@ -1127,8 +1132,9 @@ if (contactForm) {
             // confirmation with "could not submit" for a stored lead.
             if (recorded) {
                 try {
-                    runAnalytics('accepted quote', () => window.cohiMeasurement?.complete(result));
+                    // Capture campaign labels before the Ads sender cleans the URL.
                     recordContactConversion(email);
+                    runAnalytics('accepted quote', () => window.cohiMeasurement?.complete(result, sentClick));
                 } catch (analyticsError) {
                     console.error('Contact analytics error:', analyticsError);
                 }
