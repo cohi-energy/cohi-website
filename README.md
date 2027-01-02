@@ -53,6 +53,10 @@ SF Environment verification link visible on both tools.
 - `benchmarking/compare.html` at `/benchmarking/compare` compares a whole-building Site EUI with SF reports.
   Its address tool uses the private history snapshot. The manual comparison
   needs only `assets/energy-2025.json`. The HTML contains the table and example.
+  These checked-in files are the reviewed starting template. Pages runs
+  `tests/energy_release.py` when staging the site and on a schedule to
+  publish the validated version and its anonymous `assets/energy-release.json`.
+  Keep the template anchors and renderer tests aligned.
   Every filing-help link opens the same SF quote form.
 - The [status and energy runbook](https://github.com/cohi-energy/cohi/blob/main/docs/billing/benchmarking-lookup.md)
   covers release order, live checks, data validation and the source audit.
