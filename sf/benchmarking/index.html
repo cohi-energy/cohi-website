@@ -15,7 +15,7 @@
         if (value && /^[A-Za-z0-9._-]{1,100}$/.test(value)) target.searchParams.set(key, value);
       }
     }
-    if (/^#[a-zA-Z0-9_-]+(?:[?]service=(?:listing|correction|annual))?$/.test(location.hash)) target.hash = location.hash;
+    if (/^#[a-zA-Z0-9_-]+$/.test(location.hash) || /^#benchmarking-contact[?]service=(?:annual|listing|next|correction|check|portfolio)$/.test(location.hash)) target.hash = location.hash;
     location.replace(target.href);
   </script>
   <noscript><meta http-equiv="refresh" content="0; url=/benchmarking"></noscript>

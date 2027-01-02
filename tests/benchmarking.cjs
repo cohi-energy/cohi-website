@@ -280,6 +280,23 @@ const server = createServer(fontRoot);
       }
     }
     await noScript.close();
+    // Bookmarks and printed links may have an explicit quote choice.
+    for (const [alias, target, choice] of [
+      ['/sf/benchmarking/', routes[0], 'correction'],
+      ['/sf/benchmarking/', routes[0], 'portfolio'],
+      ['/ca-benchmarking', routes[1], 'coverage'],
+      ['/california-ab-802-benchmarking.html', routes[1], 'portfolio'],
+    ]) {
+      const fragment = '#benchmarking-contact?service=' + choice;
+      await page.goto(origin + alias + fragment, { waitUntil: 'commit' });
+      await page.waitForURL(url => url.pathname === target, { timeout: 5000 });
+      assert.equal(page.url(), origin + target + fragment, 'Preserve the selected service from ' + alias);
+      assert.ok(await page.locator('#contact-form').isVisible());
+      assert.equal(await page.locator('.sf-select').inputValue(), choice);
+    }
+    await page.goto(origin + '/sf/benchmarking/#benchmarking-contact?service=portfolio&extra=bad', { waitUntil: 'commit' });
+    await page.waitForURL(origin + routes[0], { timeout: 5000 });
+    assert.equal(await page.locator('#contact-form').isVisible(), false, 'Reject extra fragment fields');
     await page.goto(origin + '/sf/benchmarking/index.html' + adSuffix, { waitUntil: 'commit' });
     await page.waitForURL(origin + '/benchmarking?utm_source=google#benchmarking-contact');
     assert.equal(await page.locator('h1').textContent(), 'Never worry about San Francisco energy benchmarking again');
